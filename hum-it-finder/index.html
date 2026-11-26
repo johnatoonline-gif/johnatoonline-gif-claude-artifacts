@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hum It Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, quick, a little bit of a record shop
+   IDEA: a jukebox that listens - a vinyl you tap to hum into, and a piano roll that writes what it heard
+   PICTURE: the spinning record + live piano-roll of your melody
+   COLOUR and TYPE: coral field, vinyl black, mint accent; Archivo 900 for titles, Archivo for text
+   LAYOUT: coral band with record + roll side by side, matches and Ask Claude below */
+:root{color-scheme:light dark;
+--bg:light-dark(#fffaf6,#140b10);--ink:light-dark(#1c1220,#f7eef0);--mut:light-dark(#6b5a63,#b9a6ad);
+--field:light-dark(#ff5b3a,#3b1216);--fieldInk:light-dark(#1c1220,#fff1ec);
+--card:light-dark(#ffffff,#21141a);--line:light-dark(#ecdcd4,#3a2830);
+--vinyl:#141014;--mint:light-dark(#00a884,#3ee0b0);--coral:#ff5b3a;--roll:light-dark(#fff3ee,#1d0d11)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--field);color:var(--fieldInk)}
+h1{font-weight:900;font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+h2{font-weight:800;font-size:24px;line-height:1.15;margin:0 0 12px}
+.lede{margin:0 0 24px;max-width:60ch;font-size:17px}
+.stage{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:stretch}
+.ctl{display:flex;flex-direction:column;gap:14px}
+.tabs{display:flex;background:rgba(0,0,0,.18);border-radius:999px;padding:4px;gap:4px}
+.tabs button{flex:1;border:0;background:transparent;color:inherit;font:600 15px Archivo,sans-serif;min-height:40px;border-radius:999px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--vinyl);color:#fff}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--mint);outline-offset:2px}
+.rec{border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;color:inherit}
+.rec svg{width:min(240px,62vw);height:auto;filter:drop-shadow(0 14px 22px rgba(0,0,0,.35));transition:transform .2s}
+.rec:hover svg{transform:scale(1.02)}
+.spin svg{animation:spin 1.8s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+@media(prefers-reduced-motion:reduce){.spin svg{animation:none}}
+.reclbl{font-weight:800;font-size:18px;margin-top:10px;text-align:center}
+.hint{font-size:14px;opacity:.85;text-align:center;margin:0}
+.drop{border:2px dashed currentColor;border-radius:18px;padding:22px 16px;text-align:center;cursor:pointer;display:block;opacity:.95}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop b{display:block;font-size:18px;font-weight:800;margin-bottom:4px}
+.fig{position:relative;min-height:340px;background:var(--roll);border-radius:20px;overflow:hidden;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.status{position:absolute;left:16px;right:16px;bottom:12px;font-size:14px;color:var(--mut);pointer-events:none}
+.figtop{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+.chip{border:0;border-radius:999px;background:var(--vinyl);color:#fff;font:600 14px Archivo,sans-serif;min-height:36px;padding:0 14px;cursor:pointer}
+.chip[disabled]{opacity:.35;cursor:default}
+.keys{grid-column:1/-1;display:none}
+.keys.on{display:block}
+.kb{position:relative;height:150px;display:flex;user-select:none;touch-action:none;border-radius:12px;overflow:hidden;background:var(--vinyl);padding:4px}
+.w{flex:1;background:#fff;margin:0 1px;border-radius:0 0 8px 8px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:11px;color:#8a7a80;cursor:pointer}
+.w.dn,.b.dn{background:var(--mint)}
+.b{position:absolute;top:4px;height:90px;background:#1c1220;border:1px solid #000;border-radius:0 0 6px 6px;z-index:2;cursor:pointer}
+.krow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.krow span{font-size:14px;opacity:.85}
+.res{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.sub{color:var(--mut);font-size:15px;margin:-4px 0 14px}
+ol.m{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.m li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--line)}
+.m li:first-child{border-color:var(--mint);border-width:2px}
+.m .nm{font-weight:800;font-size:17px;line-height:1.25}
+.m .tg{font-size:13px;color:var(--mut)}
+.bar{grid-column:1/-1;height:8px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mint);border-radius:9px}
+.play{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;min-height:44px;min-width:44px;padding:0 14px;font:600 14px Archivo,sans-serif;cursor:pointer;white-space:nowrap}
+.pct{font-weight:800;font-variant-numeric:tabular-nums}
+.empty{color:var(--mut);padding:18px;border:1px dashed var(--line);border-radius:14px}
+label.f{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+input[type=text]{width:100%;font:16px Archivo,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.go{margin-top:12px;width:100%;min-height:48px;border:0;border-radius:14px;background:var(--coral);color:#1c1220;font:800 17px Archivo,sans-serif;cursor:pointer}
+.go[disabled]{opacity:.45;cursor:default}
+.ans{margin-top:16px;white-space:pre-wrap;font-size:16px;line-height:1.6}
+.ans:empty{display:none}
+.notes{font-size:14px;color:var(--mut);margin-top:10px;overflow-wrap:anywhere}
+.web{grid-column:1/-1;border:2px solid var(--coral)}
+.shape{font:800 20px/1.4 Archivo,sans-serif;letter-spacing:.06em;overflow-wrap:anywhere;padding:12px 14px;background:var(--roll);border-radius:12px;margin-bottom:14px}
+.shape.e{font-weight:400;font-size:15px;letter-spacing:0;color:var(--mut)}
+.wrow{display:flex;flex-wrap:wrap;gap:10px}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:14px;background:var(--coral);color:#1c1220;font:800 16px Archivo,sans-serif;text-decoration:none;border:0;cursor:pointer}
+.wbtn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.wbtn[aria-disabled=true],.wbtn[disabled]{opacity:.45;pointer-events:none}
+.small{font-size:14px;color:var(--mut);margin:10px 0 0}
+textarea{width:100%;min-height:90px;margin-top:10px;font:14px/1.4 ui-monospace,monospace;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+.g{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+.g .t{font-weight:800;font-size:17px;line-height:1.25}
+.g .c{font-size:13px;font-weight:600;color:var(--mut)}
+.g p{margin:4px 0 8px;font-size:15px}
+.g a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;margin:0 6px 0 0;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+.foot{color:var(--mut);font-size:14px}
+.foot a{color:inherit}
+details{margin-top:8px}summary{cursor:pointer;font-weight:600;min-height:32px}
+.lib{columns:2 220px;font-size:14px;margin:10px 0 0;padding-left:18px}
+@media(max-width:760px){.stage,.res{grid-template-columns:minmax(0,1fr)}.fig{min-height:260px}.rec svg{width:min(190px,55vw)}}
+</style>
+</head>
+<body>
+<header class="band hero">
+ <div class="wrap">
+  <h1>Hum it. Find it.</h1>
+  <p class="lede">Hum, whistle or "da-da-da" a tune. It writes down the notes, then searches the web's melody database, a built-in library and Claude for the song.</p>
+  <div class="stage">
+   <div class="ctl">
+    <div class="tabs" role="group" aria-label="How to enter the tune">
+     <button id="tHum" aria-pressed="true">Hum</button>
+     <button id="tUp" aria-pressed="false">Upload</button>
+     <button id="tTap" aria-pressed="false">Tap keys</button>
+    </div>
+    <div id="pHum">
+     <button class="rec" id="rec" aria-label="Start listening">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+       <defs><radialGradient id="sh" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#3a3036"/><stop offset=".55" stop-color="#141014"/></radialGradient></defs>
+       <circle cx="100" cy="100" r="98" fill="url(#sh)"/>
+       <g fill="none" stroke="#2c2428" stroke-width="1"><circle cx="100" cy="100" r="90"/><circle cx="100" cy="100" r="82"/><circle cx="100" cy="100" r="74"/><circle cx="100" cy="100" r="66"/><circle cx="100" cy="100" r="58"/><circle cx="100" cy="100" r="50"/></g>
+       <path d="M40 60 A70 70 0 0 1 80 32" stroke="rgba(255,255,255,.22)" stroke-width="5" fill="none" stroke-linecap="round"/>
+       <circle cx="100" cy="100" r="36" fill="#ff5b3a"/>
+       <circle cx="100" cy="100" r="36" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+       <text x="100" y="98" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="15" fill="#1c1220">HUM</text>
+       <text x="100" y="114" text-anchor="middle" font-family="Archivo" font-weight="600" font-size="8" fill="#1c1220">SIDE A</text>
+       <circle cx="100" cy="100" r="3.5" fill="#141014"/>
+      </svg>
+     </button>
+     <div class="reclbl" id="recLbl">Tap the record to listen</div>
+     <p class="hint">5–10 seconds is plenty. Stops by itself after 12.</p>
+    </div>
+    <div id="pUp" hidden>
+     <label class="drop" id="drop"><input type="file" id="file" accept="audio/*,video/*"><b>Drop a voice memo here</b>or tap to choose a recording (m4a, mp3, wav). The first 30 seconds are used.</label>
+     <p class="hint" style="margin-top:10px">Handy if your mic is blocked: record yourself humming in your phone's voice memo app, then upload it.</p>
+    </div>
+   </div>
+   <div class="fig" id="fig">
+    <canvas id="cv"></canvas>
+    <div class="figtop"><button class="chip" id="playMine" disabled>▶ Play my notes</button></div>
+    <div class="status" id="status">Your melody will appear here as a piano roll.</div>
+   </div>
+   <div class="keys" id="pTap">
+    <div class="kb" id="kb" aria-label="Piano keyboard, two octaves"></div>
+    <div class="krow"><button class="chip" id="undo">Undo</button><button class="chip" id="clear">Clear</button><span>Tap the notes in order and hold roughly in rhythm. Computer keys work too: A W S E D F T G Y H U J K.</span></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap res">
+  <section class="card web" id="webCard">
+   <h2>Search the internet</h2>
+   <p class="sub">Your tune's up-and-down shape searches Musipedia's web database of 30,000+ melodies: pop, classical, folk, hymns and anthems.</p>
+   <div class="shape" id="shape">Hum something first. Its shape will show here, like U D R U (up, down, repeat).</div>
+   <div class="wrow">
+    <a class="wbtn" id="musi" href="https://musipedia.org/quicksearch.html" target="_blank" rel="noopener">Search Musipedia ↗</a>
+    <button class="wbtn alt" id="copyTune" disabled>Copy tune for chat</button>
+   </div>
+   <p class="small" id="copyMsg">Paste the copied tune into your chat with Claude and it'll search the web for it.</p>
+   <details><summary>Best for chart songs: Google hum to search</summary><p class="small">On your phone, open the Google app, tap the mic, then <b>Search a song</b>, and hum for 10–15 seconds. Google matches against millions of recordings, so it's the strongest option for recent pop.</p></details>
+   <textarea id="copyBox" readonly hidden aria-label="Tune text to copy"></textarea>
+  </section>
+  <section class="card">
+   <h2>Library matches</h2>
+   <p class="sub">Key doesn't matter: matching follows the jumps between your notes.</p>
+   <div id="matches"><div class="empty">Hum at least four notes and the closest songs show up here.</div></div>
+  </section>
+  <section class="card" id="askCard">
+   <h2>Ask Claude</h2>
+   <p class="sub">For anything not in the library, including modern songs. Claude sees your notes and rhythm, plus whatever you remember.</p>
+   <label class="f" for="clue">Anything you remember? (optional)</label>
+   <input type="text" id="clue" placeholder="e.g. 2010s pop, female singer, heard it on TikTok">
+   <button class="go" id="ask" disabled>Ask Claude what song this is</button>
+   <div class="ans" id="ans" aria-live="polite"></div>
+   <div class="notes" id="noteTxt"></div>
+  </section>
+ </div>
+ <div class="wrap foot" style="margin-top:28px">
+  <p>Tips: hum the catchiest part (usually the chorus), keep it steady, and use "da" on each note so repeated notes come out separate. Background music confuses the pitch tracker.</p>
+  <details><summary id="libSum">What's in the library</summary><ul class="lib" id="libList"></ul></details>
+  <p>The built-in library is instant but small (classics, hymns, carols, folk, nursery tunes). The internet search and Ask Claude cover everything else; each Claude guess comes with YouTube and Spotify links so you can listen and check.</p>
+ </div>
+</main>
+
+<script>
+{
+const SONGS=[
+["Twinkle Twinkle Little Star","Nursery","C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2"],
+["Mary Had a Little Lamb","Nursery","E4:1 D4:1 C4:1 D4:1 E4:1 E4:1 E4:2 D4:1 D4:1 D4:2 E4:1 G4:1 G4:2"],
+["Happy Birthday","Celebration","G4:.75 G4:.25 A4:1 G4:1 C5:1 B4:2 G4:.75 G4:.25 A4:1 G4:1 D5:1 C5:2"],
+["Ode to Joy — Beethoven","Classical","E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:.5 D4:2"],
+["Jingle Bells","Christmas","E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1"],
+["Für Elise — Beethoven","Classical","E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 C4:.5 E4:.5 A4:.5 B4:1.5 E4:.5 G#4:.5 B4:.5 C5:1.5"],
+["Frère Jacques","Nursery","C4:1 D4:1 E4:1 C4:1 C4:1 D4:1 E4:1 C4:1 E4:1 F4:1 G4:2 E4:1 F4:1 G4:2"],
+["Row, Row, Row Your Boat","Nursery","C4:1.5 C4:1.5 C4:1 D4:.5 E4:1.5 E4:1 D4:.5 E4:1 F4:.5 G4:3"],
+["Amazing Grace","Hymn","G3:1 C4:2 E4:.5 C4:.5 E4:2 D4:1 C4:2 A3:1 G3:2 G3:1 C4:2 E4:.5 C4:.5 E4:2 D4:1 G4:3"],
+["Silent Night","Christmas","G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3"],
+["Joy to the World","Christmas","C5:2 B4:1.5 A4:.5 G4:3 F4:1 E4:2 D4:2 C4:3"],
+["Old MacDonald Had a Farm","Nursery","C4:1 C4:1 C4:1 G3:1 A3:1 A3:1 G3:2 E4:1 E4:1 D4:1 D4:1 C4:3"],
+["London Bridge Is Falling Down","Nursery","G4:1.5 A4:.5 G4:1 F4:1 E4:1 F4:1 G4:2 D4:1 E4:1 F4:2 E4:1 F4:1 G4:2"],
+["When the Saints Go Marching In","Gospel","C4:1 E4:1 F4:1 G4:4 C4:1 E4:1 F4:1 G4:4 C4:1 E4:1 F4:1 G4:2 E4:2 C4:2 E4:2 D4:4"],
+["Brahms' Lullaby","Classical","E4:.5 E4:.5 G4:2 E4:.5 E4:.5 G4:2 E4:.5 G4:.5 C5:1 B4:1.5 A4:.5 A4:1 G4:1"],
+["Yankee Doodle","Folk","C4:1 C4:1 D4:1 E4:1 C4:1 E4:1 D4:1 G3:1 C4:1 C4:1 D4:1 E4:1 C4:2 B3:2"],
+["Auld Lang Syne","Folk","G3:1 C4:1.5 C4:.5 C4:1 E4:1 D4:1.5 C4:.5 D4:1 E4:1 C4:1.5 C4:.5 E4:1 G4:1 A4:3"],
+["Deck the Halls","Christmas","G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2"],
+["Greensleeves","Folk","A4:1 C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:2 A4:1 A4:1.5 G#4:.5 A4:1 B4:2 G#4:1 E4:2"],
+["In the Hall of the Mountain King — Grieg","Classical","A3:.5 B3:.5 C4:.5 D4:.5 E4:.5 C4:.5 E4:1 D#4:.5 B3:.5 D#4:1 D4:.5 A#3:.5 D4:1 A3:.5 B3:.5 C4:.5 D4:.5 E4:.5 C4:.5 E4:.5 A4:.5 G4:.5 E4:.5 C4:.5 E4:.5 G4:2"],
+["Symphony No. 5 — Beethoven","Classical","G4:.5 G4:.5 G4:.5 D#4:2 F4:.5 F4:.5 F4:.5 D4:2"],
+["Eine kleine Nachtmusik — Mozart","Classical","G4:1 D4:.5 G4:1 D4:.5 G4:.5 D4:.5 G4:.5 B4:.5 D5:2 C5:1 A4:.5 C5:1 A4:.5 C5:.5 A4:.5 F#4:.5 A4:.5 D4:2"],
+["Bridal Chorus (Here Comes the Bride) — Wagner","Wedding","C4:1 F4:.75 F4:.25 F4:2 C4:1 G4:.75 E4:.25 F4:2 C4:1 F4:.75 A#4:.25 A#4:1 A4:.75 G4:.25 F4:1 E4:.75 F4:.25 G4:2"],
+["Canon in D — Pachelbel","Classical","F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2"],
+["Swan Lake theme — Tchaikovsky","Classical","F#4:3 B3:.5 C#4:.5 D4:.5 E4:.5 F#4:2 D4:1 F#4:2 D4:1 F#4:2 B3:1 D4:1 B3:1 G3:1 D4:1 B3:3"],
+["The Blue Danube — Strauss","Classical","D4:1 D4:1 F#4:1 A4:1 A4:2 A5:1 A5:2 F#5:1 F#5:2 D4:1 D4:1 F#4:1 A4:1 A4:2 A5:1 A5:2 G5:1 G5:2"],
+["William Tell Overture (finale) — Rossini","Classical","G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 C5:.5 D5:.5 E5:1"],
+["Old Hundredth (Doxology)","Hymn","G4:2 G4:1 F#4:1 E4:1 D4:2 G4:1 A4:1 B4:2"],
+["O Come, All Ye Faithful","Christmas","G4:1 G4:2 D4:1 G4:1 A4:2 D4:2 B4:1 A4:1 B4:1 C5:1 B4:2 A4:1 G4:1"],
+["Hark! The Herald Angels Sing","Christmas","G4:1 C5:1 C5:1.5 B4:.5 C5:1 E5:1 E5:1 D5:1 G5:1 G5:1 G5:1.5 F5:.5 E5:1 D5:1 E5:2"],
+["Itsy Bitsy Spider","Nursery","G3:.5 C4:1 C4:.5 C4:1 D4:.5 E4:1.5 E4:1 E4:.5 D4:1 C4:.5 D4:1 E4:.5 C4:3"],
+["Minuet in G — Petzold","Classical","D5:1 G4:.5 A4:.5 B4:.5 C5:.5 D5:1 G4:1 G4:1 E5:1 C5:.5 D5:.5 E5:.5 F#5:.5 G5:1 G4:1 G4:1"],
+["Turkish March — Mozart","Classical","B4:.25 A4:.25 G#4:.25 A4:.25 C5:1 D5:.25 C5:.25 B4:.25 C5:.25 E5:1 F5:.25 E5:.25 D#5:.25 E5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 C6:2"],
+["Spring (Four Seasons) — Vivaldi","Classical","E5:1 G#5:1 G#5:1 G#5:1 F#5:.5 E5:.5 B5:3"],
+["Morning Mood — Grieg","Classical","G5:.5 E5:.5 D5:.5 C5:.5 D5:.5 E5:.5 G5:.5 E5:.5 D5:.5 C5:.5 D5:.25 E5:.25 D5:.25 E5:.25 G5:.5 E5:.5 G5:.5 A5:.5 E5:.5 A5:.5 G5:.5 E5:.5 D5:.5 C5:2"],
+["Habanera (Carmen) — Bizet","Classical","D5:1.5 C#5:.5 C5:1 B4:1 B4:.5 A#4:.5 A4:.5 G#4:.5 G4:1 F#4:1"],
+["La Cucaracha","Folk","C4:.5 C4:.5 C4:.5 F4:1.5 A4:1 C4:.5 C4:.5 C4:.5 F4:1.5 A4:1"],
+["Oh! Susanna","Folk","C4:.5 D4:.5 E4:1 G4:1 G4:1.5 A4:.5 G4:1 E4:1 C4:1.5 D4:.5 E4:1 E4:1 D4:1 C4:1 D4:2"],
+["Take Me Out to the Ball Game","Celebration","C4:1 C5:1 A4:1 G4:1 E4:1 G4:2 D4:3 C4:1 C5:1 A4:1 G4:1 E4:1 G4:3"],
+["Scarborough Fair","Folk","A4:2 A4:1 E5:2 E5:1 B4:1.5 C5:.5 B4:1 A4:3"],
+["Camptown Races","Folk","G4:.5 G4:.5 E4:.5 G4:.5 A4:.5 G4:.5 E4:1 E4:.5 D4:1.5 E4:.5 D4:1.5"]
+];
+const $=s=>document.querySelector(s);
+const NM=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const n2m=s=>{const x=/^([A-G])(#|b)?(-?\d)$/.exec(s);return NM.indexOf(x[1])+(x[2]=='#'?1:x[2]=='b'?-1:0)+12*(+x[3]+1)};
+const m2n=m=>NM[((m%12)+12)%12]+(Math.floor(m/12)-1);
+const ivs=n=>n.slice(1).map((x,i)=>x.m-n[i].m);
+const rds=n=>n.slice(1).map((x,i)=>Math.log2(Math.max(x.d,.05)/Math.max(n[i].d,.05)));
+const LIB=SONGS.map(([name,tag,str])=>{const notes=str.split(' ').map(t=>{const[a,b]=t.split(':');return{m:n2m(a),d:+b}});return{name,tag,notes,iv:ivs(notes),rd:rds(notes)}});
+$('#libSum').textContent=`What's in the library (${LIB.length} tunes)`;
+$('#libList').innerHTML=LIB.map(s=>`<li>${s.name}</li>`).join('');
+
+/* ---------- audio helpers ---------- */
+let ac=null;
+const ctx=()=>{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac};
+let stopPlay=null;
+function playNotes(notes,tempo){
+ try{const c=ctx();if(stopPlay)stopPlay();const g=c.createGain();g.gain.value=.25;g.connect(c.destination);let t=c.currentTime+.05;const oscs=[];
+ for(const n of notes){const d=n.d*(tempo||1);const o=c.createOscillator(),e=c.createGain();o.type='triangle';o.frequency.value=440*2**((n.m-69)/12);
+  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+.02);e.gain.setValueAtTime(1,t+Math.max(.03,d*.85-.03));e.gain.linearRampToValueAtTime(0,t+d*.9);
+  o.connect(e).connect(g);o.start(t);o.stop(t+d);oscs.push(o);t+=d}
+ stopPlay=()=>{oscs.forEach(o=>{try{o.stop()}catch(e){}});g.disconnect();stopPlay=null}}catch(e){}
+}
+function tone(m){try{const c=ctx(),o=c.createOscillator(),e=c.createGain();o.type='triangle';o.frequency.value=440*2**((m-69)/12);e.gain.setValueAtTime(.3,c.currentTime);e.gain.exponentialRampToValueAtTime(.001,c.currentTime+.6);o.connect(e).connect(c.destination);o.start();o.stop(c.currentTime+.6)}catch(e){}}
+
+/* ---------- pitch tracking (YIN) ---------- */
+function decim(b){const o=new Float32Array(b.length>>1);for(let i=0;i<o.length;i++)o[i]=(b[2*i]+b[2*i+1])/2;return o}
+function yin(buf,sr){
+ const N=buf.length;let r=0;for(let i=0;i<N;i++)r+=buf[i]*buf[i];r=Math.sqrt(r/N);
+ const tMin=Math.floor(sr/1000),tMax=Math.min(Math.floor(sr/70),N>>1),W=N-tMax;const d=new Float32Array(tMax+1);
+ for(let t=1;t<=tMax;t++){let s=0;for(let i=0;i<W;i++){const x=buf[i]-buf[i+t];s+=x*x}d[t]=s}
+ let run=0;d[0]=1;for(let t=1;t<=tMax;t++){run+=d[t];d[t]=run?d[t]*t/run:1}
+ let tau=-1;for(let t=Math.max(2,tMin);t<=tMax;t++){if(d[t]<.15){while(t+1<=tMax&&d[t+1]<d[t])t++;tau=t;break}}
+ if(tau<0)return{f:0,r,c:0};
+ let bt=tau;if(tau<tMax){const a=d[tau-1],b=d[tau],c=d[tau+1],den=a+c-2*b;if(den)bt=tau+(a-c)/(2*den)}
+ return{f:sr/bt,r,c:1-d[tau]};
+}
+function gate(raw){
+ const rs=raw.map(x=>x.r).sort((a,b)=>a-b);const p90=rs[Math.floor(rs.length*.9)]||0;const thr=Math.max(.006,p90*.18);
+ return raw.map(x=>({t:x.t,m:(x.f>65&&x.f<1100&&x.r>thr&&x.c>.5)?69+12*Math.log2(x.f/440):null}));
+}
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
+function segment(fr){
+ if(fr.length<3)return[];
+ const m=fr.map(f=>f.m);
+ const sm=m.map((v,i)=>{if(v==null)return null;const w=[];for(let k=i-2;k<=i+2;k++)if(m[k]!=null)w.push(m[k]);return med(w)});
+ const hop=fr[1].t-fr[0].t;const notes=[];let cur=null;
+ const close=()=>{if(cur){const dur=cur.end-cur.start;if(dur>=.08)notes.push({m:med(cur.ps),t:cur.start,d:dur})}cur=null};
+ for(let i=0;i<fr.length;i++){const v=sm[i],t=fr[i].t;
+  if(v==null){close();continue}
+  if(!cur){cur={start:t,end:t+hop,ps:[v],pend:[]};continue}
+  const ref=med(cur.ps.slice(-8));
+  if(Math.abs(v-ref)>.8){cur.pend.push({v,t});if(cur.pend.length>=3){const pd=cur.pend;close();cur={start:pd[0].t,end:t+hop,ps:pd.map(x=>x.v),pend:[]}}}
+  else{cur.ps.push(...cur.pend.map(x=>x.v),v);cur.pend=[];cur.end=t+hop}
+ }
+ close();
+ for(let i=1;i<notes.length-1;i++){const a=notes[i-1].m,b=notes[i].m,c=notes[i+1].m;
+  for(const s of[12,-12])if(Math.abs(b-a)>9&&Math.abs(b-c)>9&&Math.abs(b+s-a)<Math.abs(b-a)&&Math.abs(b+s-c)<Math.abs(b-c))notes[i].m=b+s}
+ return notes;
+}
+function analyseBuffer(data,sr){
+ let d=data,s=sr;if(sr>30000){d=decim(data);s=sr/2}
+ const W=1024,H=Math.round(s*.012),raw=[];
+ for(let i=0;i+W<=d.length;i+=H){const y=yin(d.subarray(i,i+W),s);raw.push({t:i/s,...y})}
+ return raw;
+}
+
+/* ---------- matching ---------- */
+function sdtw(q,r){
+ const n=Math.min(q.iv.length,r.iv.length+3),m=r.iv.length;let prev=new Float64Array(m+1);
+ for(let i=1;i<=n;i++){const cur=new Float64Array(m+1);cur[0]=prev[0]+1.2;
+  for(let j=1;j<=m;j++){const c=Math.min(Math.abs(q.iv[i-1]-r.iv[j-1]),5)+.35*Math.min(Math.abs(q.rd[i-1]-r.rd[j-1]),2);
+   cur[j]=Math.min(prev[j-1]+c,prev[j]+c+1.2,cur[j-1]+(r.iv[j-1]===0?.4:1.6))}
+  prev=cur}
+ let best=Infinity;for(let j=1;j<=m;j++)best=Math.min(best,prev[j]);return{cost:best/n,n};
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let notes=[],live=[],listening=false,lastTop=[];
+function runMatch(){
+ const box=$('#matches');
+ $('#playMine').disabled=!notes.length;
+ $('#ask').disabled=notes.length<3||!sample;
+ $('#noteTxt').textContent=notes.length?'Heard: '+notes.map(n=>m2n(Math.round(n.m))).join(' '):'';
+ const pc=parsons(),sh=$('#shape'),mu=$('#musi');
+ $('#copyTune').disabled=notes.length<3;
+ if(notes.length>=3){sh.className='shape';sh.textContent=pc.split('').join(' ');mu.href='https://musipedia.org/'+pc.slice(0,40).toLowerCase();mu.removeAttribute('aria-disabled')}
+ else{sh.className='shape e';sh.textContent='Hum something first. Its shape will show here, like U D R U (up, down, repeat).';mu.href='https://musipedia.org/quicksearch.html'}
+ if(notes.length<4){lastTop=[];box.innerHTML=`<div class="empty">${notes.length?'Only '+notes.length+' note'+(notes.length>1?'s':'')+' so far. Hum a bit more of the tune (at least four notes).':'Hum at least four notes and the closest songs show up here.'}</div>`;return}
+ const q={iv:ivs(notes),rd:rds(notes)};
+ const res=LIB.map((s,k)=>{const x=sdtw(q,s);return{k,s,pct:Math.round(100*Math.exp(-x.cost*.9)*Math.min(1,(x.n+3)/9))}}).sort((a,b)=>b.pct-a.pct).slice(0,5);
+ lastTop=res;
+ box.innerHTML='<ol class="m">'+res.map((x,i)=>`<li><div><div class="nm">${esc(x.s.name)}</div><div class="tg">${esc(x.s.tag)} · <span class="pct">${x.pct}%</span> match${i===0&&x.pct<45?' (weak, maybe not in the library)':''}</div></div><button class="play" data-k="${x.k}" aria-label="Play ${esc(x.s.name)}">▶ Play</button><div class="bar"><i style="width:${x.pct}%"></i></div></li>`).join('')+'</ol>';
+}
+$('#matches').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)playNotes(LIB[+b.dataset.k].notes,.42)});
+$('#playMine').addEventListener('click',()=>playNotes(notes.map(n=>({m:Math.round(n.m),d:Math.min(n.d,1.5)}))));
+
+/* ---------- piano roll ---------- */
+const cv=$('#cv'),fig=$('#fig');
+function draw(){
+ const W=fig.clientWidth,H=fig.clientHeight,dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const cs=getComputedStyle(document.documentElement);const ink=getComputedStyle(fig).color;
+ const pts=live.filter(p=>p.m!=null);const all=[...notes.map(n=>n.m),...pts.map(p=>p.m)];
+ let lo=all.length?Math.floor(Math.min(...all))-2:55,hi=all.length?Math.ceil(Math.max(...all))+2:79;if(hi-lo<14){const c=(hi+lo)/2;lo=Math.floor(c-7);hi=Math.ceil(c+7)}
+ const tEnd=Math.max(4,...notes.map(n=>n.t+n.d),...live.map(p=>p.t))+.3;
+ const L=W<520?34:44,T=56,B=40,y=m=>T+(hi-m)/(hi-lo)*(H-T-B),x=t=>L+t/tEnd*(W-L-14),rh=(H-T-B)/(hi-lo);
+ g.font='600 11px Archivo,sans-serif';g.textBaseline='middle';
+ for(let m=lo;m<=hi;m++){const blk=[1,3,6,8,10].includes(((m%12)+12)%12);g.fillStyle=ink;g.globalAlpha=blk?.05:0;g.fillRect(L,y(m)-rh/2,W-L,rh);g.globalAlpha=1;
+  if(((m%12)+12)%12===0||(rh>14&&!blk)){g.globalAlpha=.55;g.fillStyle=ink;g.fillText(m2n(m),6,y(m));g.globalAlpha=1}}
+ g.globalAlpha=.45;g.fillStyle='#ff5b3a';for(const p of pts)g.fillRect(x(p.t)-1,y(p.m)-1,3,3);g.globalAlpha=1;
+ for(const n of notes){const r=Math.round(n.m);const X=x(n.t),w=Math.max(4,x(n.t+n.d)-X-2),Y=y(r)-Math.max(5,rh*.4);const h=Math.max(10,rh*.8);
+  g.fillStyle='#00a884';g.beginPath();g.roundRect?g.roundRect(X,Y,w,h,4):g.rect(X,Y,w,h);g.fill();
+  if(w>26&&h>=12){g.fillStyle='#fff';g.fillText(m2n(r),X+4,Y+h/2)}}
+}
+const ro=new ResizeObserver(draw);ro.observe(fig);
+const status=t=>$('#status').textContent=t;
+
+/* ---------- mic ---------- */
+let stream=null,raf=0,t0=0,an=null,buf=null,stopTimer=0;
+async function startMic(){
+ if(!navigator.mediaDevices?.getUserMedia){micFail();return}
+ try{const c=ctx();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
+  const src=c.createMediaStreamSource(stream);an=c.createAnalyser();an.fftSize=2048;src.connect(an);buf=new Float32Array(2048);
+  live=[];notes=[];runMatch();listening=true;t0=performance.now();setRec(true);status('Listening… hum now.');
+  const sr=c.sampleRate;const loop=()=>{an.getFloatTimeDomainData(buf);let d=buf,s=sr;if(sr>30000){d=decim(buf);s=sr/2}
+   const y=yin(d,s);const t=(performance.now()-t0)/1000;live.push({t,...y,m:(y.f>65&&y.f<1100&&y.r>.008&&y.c>.5)?69+12*Math.log2(y.f/440):null});
+   draw();if(listening)raf=requestAnimationFrame(loop)};loop();
+  stopTimer=setTimeout(stopMic,12000);
+ }catch(e){micFail()}
+}
+function stopMic(){
+ if(!listening)return;listening=false;cancelAnimationFrame(raf);clearTimeout(stopTimer);stream?.getTracks().forEach(t=>t.stop());setRec(false);
+ notes=segment(gate(live));live=[];draw();runMatch();
+ status(notes.length?`Heard ${notes.length} notes. Tap the record to try again.`:'Didn\'t catch a melody. Try louder, closer to the mic, with "da-da" on each note.');
+}
+function micFail(){setRec(false);status('The mic is blocked here. Upload a voice memo instead, or tap the tune on the keys.');$('#recLbl').textContent='Mic unavailable';}
+function setRec(on){$('#rec').classList.toggle('spin',on);$('#rec').setAttribute('aria-label',on?'Stop listening':'Start listening');$('#recLbl').textContent=on?'Listening… tap to stop':'Tap the record to listen'}
+$('#rec').addEventListener('click',()=>listening?stopMic():startMic());
+
+/* ---------- upload ---------- */
+async function handleFile(f){
+ if(!f)return;status('Reading '+f.name+'…');
+ try{const ab=await f.arrayBuffer();const c=ctx();const au=await new Promise((res,rej)=>{const p=c.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+  const len=Math.min(au.length,au.sampleRate*30);const mono=new Float32Array(len);
+  for(let ch=0;ch<au.numberOfChannels;ch++){const d=au.getChannelData(ch);for(let i=0;i<len;i++)mono[i]+=d[i]/au.numberOfChannels}
+  status('Finding the notes…');await new Promise(r=>setTimeout(r,30));
+  notes=segment(gate(analyseBuffer(mono,au.sampleRate)));live=[];draw();runMatch();
+  status(notes.length?`Heard ${notes.length} notes in ${f.name}.`:'Couldn\'t find a clear melody in that recording.');
+ }catch(e){status('Couldn\'t read that file. Try an m4a, mp3 or wav recording.')}
+}
+$('#file').addEventListener('change',e=>handleFile(e.target.files[0]));
+const drop=$('#drop');
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault()}));
+drop.addEventListener('drop',e=>{e.preventDefault();handleFile(e.dataTransfer.files[0])});
+
+/* ---------- tap keyboard ---------- */
+const kb=$('#kb');const BASE=60,WH=[0,2,4,5,7,9,11];let taps=[];
+const whites=[],blacks=[];for(let m=BASE;m<BASE+24;m++)(WH.includes(m%12)?whites:blacks).push(m);
+kb.innerHTML=whites.map(m=>`<div class="w" data-m="${m}">${m%12===0?m2n(m):''}</div>`).join('')+blacks.map(m=>{const wi=whites.indexOf(m-1);return`<div class="b" data-m="${m}" style="left:calc(4px + (100% - 8px) * ${(wi+1)/whites.length} - (100% - 8px) / ${whites.length} * .3);width:calc((100% - 8px) / ${whites.length} * .6)"></div>`}).join('');
+function tapNote(m){tone(m);const t=performance.now()/1000;taps.push({m,t});if(taps.length>40)taps.shift();tapsToNotes()}
+function tapsToNotes(){
+ notes=taps.map((x,i)=>({m:x.m,t:x.t-(taps[0]?.t||0),d:i<taps.length-1?Math.min(Math.max(taps[i+1].t-x.t,.1),2):0}));
+ if(notes.length){const ds=notes.slice(0,-1).map(n=>n.d);notes[notes.length-1].d=ds.length?med(ds):.5}
+ live=[];draw();runMatch();status(notes.length?`${notes.length} notes tapped.`:'Tap the tune on the keys below.');
+}
+kb.addEventListener('pointerdown',e=>{const k=e.target.closest('[data-m]');if(!k)return;e.preventDefault();k.classList.add('dn');setTimeout(()=>k.classList.remove('dn'),160);tapNote(+k.dataset.m)});
+const KEYMAP='awsedftgyhujk';
+document.addEventListener('keydown',e=>{if(!$('#pTap').classList.contains('on')||e.repeat||e.target.tagName==='INPUT')return;const i=KEYMAP.indexOf(e.key.toLowerCase());if(i<0)return;const m=BASE+i;tapNote(m);const k=kb.querySelector(`[data-m="${m}"]`);if(k){k.classList.add('dn');setTimeout(()=>k.classList.remove('dn'),160)}});
+$('#undo').addEventListener('click',()=>{taps.pop();tapsToNotes()});
+$('#clear').addEventListener('click',()=>{taps=[];tapsToNotes()});
+
+/* ---------- tabs ---------- */
+function mode(which){
+ if(listening)stopMic();
+ [['tHum','pHum'],['tUp','pUp'],['tTap','pTap']].forEach(([t,p])=>{const on=t===which;$('#'+t).setAttribute('aria-pressed',on);if(p==='pTap')$('#pTap').classList.toggle('on',on);else $('#'+p).hidden=!on});
+ if(which==='tTap'){taps=[];tapsToNotes()}
+ else status(which==='tUp'?'Choose a recording of you humming.':'Your melody will appear here as a piano roll.');
+}
+['tHum','tUp','tTap'].forEach(id=>$('#'+id).addEventListener('click',()=>mode(id)));
+
+/* ---------- tune summary + web search ---------- */
+function parsons(){const r=notes.map(n=>Math.round(n.m));return r.slice(1).map((m,i)=>m>r[i]?'U':m<r[i]?'D':'R').join('')}
+function tuneInfo(){
+ const r=notes.map(n=>Math.round(n.m));
+ return{notes:notes.map((n,i)=>`${m2n(r[i])} (${n.d.toFixed(2)}s)`).join(', '),
+  iv:r.slice(1).map((m,i)=>(m-r[i]>0?'+':'')+(m-r[i])).join(' '),pc:parsons(),clue:$('#clue').value.trim()};
+}
+$('#copyTune').addEventListener('click',async()=>{
+ const t=tuneInfo();
+ const txt=`Can you search the web for the song I hummed?\nNotes (seconds): ${t.notes}\nIntervals (semitones): ${t.iv}\nShape (Parsons code): ${t.pc}${t.clue?'\nWhat I remember: '+t.clue:''}`;
+ const box=$('#copyBox');box.value=txt;
+ try{await navigator.clipboard.writeText(txt);box.hidden=true;$('#copyMsg').textContent='Copied. Paste it into your chat with Claude and it will search the web for the song.'}
+ catch(e){box.hidden=false;box.focus();box.select();$('#copyMsg').textContent='Copying was blocked here, so the text is selected below. Copy it, then paste it into your chat with Claude.'}
+});
+
+/* ---------- Ask Claude ---------- */
+let sample=null,ctrl=null;
+(async()=>{try{sample=window.claude?.use?await window.claude.use('sample'):null}catch(e){sample=null}
+ if(!sample){$('#ask').textContent='Ask Claude works when this page is open in Claude';$('#ask').disabled=true}else runMatch()})();
+const q=s=>encodeURIComponent(s);
+function showGuesses(data){
+ const ans=$('#ans');ans.textContent='';
+ const gs=Array.isArray(data?.guesses)?data.guesses.slice(0,3):[];
+ for(const g of gs){const title=String(g.title||'').slice(0,120),artist=String(g.artist||'').slice(0,80);if(!title)continue;
+  const s=title+(artist?' '+artist:'');const el=document.createElement('div');el.className='g';
+  el.innerHTML=`<div class="t"></div><div class="c"></div><p></p><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q(s)}">YouTube ↗</a><a target="_blank" rel="noopener" href="https://open.spotify.com/search/${q(s)}">Spotify ↗</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=${q(s+' song')}">Google ↗</a>`;
+  el.querySelector('.t').textContent=title+(artist?' — '+artist:'');
+  el.querySelector('.c').textContent=String(g.confidence||'').toLowerCase()+' confidence';
+  el.querySelector('p').textContent=String(g.why||'');ans.append(el)}
+ if(data?.tip){const p=document.createElement('p');p.className='small';p.textContent=String(data.tip);ans.append(p)}
+ if(!ans.childNodes.length)ans.textContent='No confident guesses this time. Try humming the chorus, or add a clue.';
+}
+$('#ask').addEventListener('click',async()=>{
+ if(!sample||notes.length<3)return;ctrl?.abort();ctrl=new AbortController();
+ const ans=$('#ans');ans.textContent='Thinking…';$('#ask').disabled=true;
+ const t=tuneInfo();
+ const prompt=`Someone hummed (or tapped) a melody and wants to know what song it is. A pitch tracker turned it into notes, so expect small errors: a wrong semitone here and there, merged repeated notes, the odd octave jump. The key is arbitrary, so focus on the interval pattern and rhythm.
+
+Notes with durations in seconds: ${t.notes}
+Intervals in semitones: ${t.iv}
+Contour (U up, D down, R repeat): ${t.pc}
+What they remember: ${t.clue||'nothing given'}
+Closest matches in a small built-in library of classics and folk tunes: ${lastTop.slice(0,3).map(x=>x.s.name+' '+x.pct+'%').join('; ')||'none'}
+
+Give your 3 best guesses of the song from any era or genre, including modern pop. Never quote lyrics. Reply with only JSON of this shape:
+{"guesses":[{"title":"song title","artist":"artist or composer","confidence":"high|medium|low","why":"one short reason tied to the melody or the clue"}],"tip":"one short sentence: if it is ambiguous, what to hum or add next; else empty"}`;
+ try{const data=await sample.json(prompt,{signal:ctrl.signal,modelTier:'default'});showGuesses(data)}
+ catch(e){if(e?.code==='cancelled')return;ans.textContent=e?.code==='invalid_json'&&e.text?e.text:e?.code==='rate_limited'?'Claude is busy, try again in a minute.':e?.code==='not_granted'?'Claude access wasn\'t allowed for this page.':'Couldn\'t reach Claude this time.'}
+ finally{$('#ask').disabled=notes.length<3}
+});
+draw();
+}
+</script>
+</body>
+</html>

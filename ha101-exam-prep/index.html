@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HA101 Exam Prep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+
+:root{
+  /* Layout: one centred study column; status strip with New / Learning / Due counts, question card below. */
+  --bg:#eef1f4; --surface:#ffffff; --ink:#15202b; --muted:#5b6876; --line:#d5dbe2;
+  --accent:#2b5ce6; --accent-ink:#ffffff; --accent-soft:#e3eafc;
+  --good:#16794a; --good-soft:#dcf2e5; --bad:#c2342b; --bad-soft:#fbe2df; --learn:#b5531a; --warn:#b5531a; --warn-soft:#fbeadc;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f151c; --surface:#18212b; --ink:#e8eef4; --muted:#93a1b0; --line:#2b3744;
+  --accent:#7d9dff; --accent-ink:#0c1320; --accent-soft:#1f2c48;
+  --good:#5fd39a; --good-soft:#163527; --bad:#ff8a80; --bad-soft:#3d1d1b; --learn:#f0a66a; --warn:#f0a66a; --warn-soft:#3a2614; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f151c; --surface:#18212b; --ink:#e8eef4; --muted:#93a1b0; --line:#2b3744;
+  --accent:#7d9dff; --accent-ink:#0c1320; --accent-soft:#1f2c48;
+  --good:#5fd39a; --good-soft:#163527; --bad:#ff8a80; --bad-soft:#3d1d1b; --learn:#f0a66a; --warn:#f0a66a; --warn-soft:#3a2614; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45}
+.apptabs{position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--line)}
+.apptabs-in{max-width:820px;margin:0 auto;padding:10px 16px;display:flex;gap:8px;align-items:center}
+.apptabs .brand{font-family:var(--display);font-weight:800;margin-right:auto}
+.apptab{font:inherit;cursor:pointer;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 16px;font-weight:700}
+.apptab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.apptab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#examRoot .xbar{top:57px}
+
+/* Quiz Drill */
+#drillRoot .wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px;display:grid;gap:16px}
+#drillRoot h1,#drillRoot h2{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+#drillRoot h1{font-size:1.7rem;font-weight:800}
+#drillRoot h2{font-size:1.25rem;font-weight:800}
+#drillRoot .muted{color:var(--muted)}
+#drillRoot .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+#drillRoot button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 16px}
+#drillRoot button:focus-visible,#drillRoot .opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#drillRoot .btn-primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+#drillRoot .btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#drillRoot .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#drillRoot .counts{display:flex;gap:14px;font-weight:700;font-variant-numeric:tabular-nums}
+#drillRoot .c-new{color:var(--accent)}
+#drillRoot .c-learn{color:var(--learn)}
+#drillRoot .c-due{color:var(--good)}
+#drillRoot .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+#drillRoot .bar>i{display:block;height:100%;background:var(--good);transition:width .25s}
+#drillRoot .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#drillRoot .stat{background:var(--bg);border-radius:10px;padding:12px}
+#drillRoot .stat b{display:block;font-family:var(--display);font-size:1.6rem;font-variant-numeric:tabular-nums}
+#drillRoot .stat span{font-size:.85rem;color:var(--muted)}
+#drillRoot .chips{display:flex;flex-wrap:wrap;gap:8px}
+#drillRoot .chip{padding:6px 12px;border-radius:999px;font-size:.9rem}
+#drillRoot .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#drillRoot .chip[aria-pressed="true"] .muted{color:inherit;opacity:.75}
+#drillRoot .qmeta{display:flex;justify-content:space-between;gap:10px;font-size:.85rem;color:var(--muted);flex-wrap:wrap}
+#drillRoot .tag{font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:.75rem}
+#drillRoot .qtext{font-size:1.15rem;font-weight:700;margin:6px 0 12px}
+#drillRoot .opts{display:grid;gap:8px}
+#drillRoot .opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface)}
+#drillRoot .opt:hover:not([disabled]){border-color:var(--accent)}
+#drillRoot .opt .k{flex:0 0 26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:.85rem;background:var(--bg);color:var(--muted)}
+#drillRoot .opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+#drillRoot .opt.right{border-color:var(--good);background:var(--good-soft)}
+#drillRoot .opt.right .k{background:var(--good);color:#fff}
+#drillRoot .opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+#drillRoot .opt.wrong .k{background:var(--bad);color:#fff}
+#drillRoot .opt[disabled]{cursor:default}
+#drillRoot .feedback{margin-top:12px;padding:12px 14px;border-radius:10px;font-weight:700}
+#drillRoot .feedback.ok{background:var(--good-soft);color:var(--good)}
+#drillRoot .feedback.no{background:var(--bad-soft);color:var(--bad)}
+#drillRoot .feedback .note{display:block;font-weight:400;color:var(--ink);margin-top:4px}
+#drillRoot .feedback .when{display:block;font-weight:400;color:var(--muted);font-size:.9rem;margin-top:2px}
+#drillRoot .hint{font-size:.85rem;color:var(--muted)}
+#drillRoot label.toggle{display:flex;gap:8px;align-items:center;font-size:.95rem}
+#drillRoot .sync{font-size:.8rem;color:var(--muted)}
+#drillRoot .section{display:grid;gap:6px}
+#drillRoot .section.off{opacity:.45}
+#drillRoot .eyebrow{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+#drillRoot .big{font-family:var(--display);font-weight:800;font-size:1.3rem;color:var(--learn)}
+#drillRoot .focus-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+#drillRoot .chip.focus{border-radius:12px;text-align:left;display:grid;gap:2px;font-weight:700}
+#drillRoot .chip.focus .sub{font-weight:400;font-size:.8rem;opacity:.8}
+#drillRoot input[type=date]{font:inherit;font-size:.85rem;padding:2px 6px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){#drillRoot .bar>i{transition:none}}
+@media (max-width:520px){#drillRoot .stats{grid-template-columns:1fr 1fr}
+#drillRoot .stat b{font-size:1.3rem}}
+/* Mock Exam */
+#examRoot .wrap{max-width:820px;margin:0 auto;padding:18px 16px 80px;display:grid;gap:16px}
+#examRoot h1,#examRoot h2,#examRoot h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+#examRoot h1{font-size:1.8rem;font-weight:800}
+#examRoot h2{font-size:1.3rem;font-weight:800}
+#examRoot h3{font-size:1.05rem;font-weight:800}
+#examRoot p{margin:0}
+#examRoot .muted{color:var(--muted)}
+#examRoot .hint{font-size:.85rem;color:var(--muted)}
+#examRoot .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+#examRoot button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 16px}
+#examRoot button:focus-visible,#examRoot textarea:focus-visible,#examRoot input:focus-visible,#examRoot label.opt:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+#examRoot .btn-primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+#examRoot .btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#examRoot .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#examRoot table.fmt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#examRoot table.fmt th,#examRoot table.fmt td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+#examRoot table.fmt th{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+#examRoot ul.rules{margin:0;padding-left:20px;display:grid;gap:4px}
+#examRoot .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+#examRoot .mode{text-align:left;display:grid;gap:4px;padding:14px;border-radius:12px}
+#examRoot .mode b{font-family:var(--display);font-size:1.05rem}
+#examRoot .mode span{font-size:.85rem;color:var(--muted)}
+#examRoot .mode.main{border-color:var(--accent);background:var(--accent-soft)}
+#examRoot .xbar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 16px}
+#examRoot .xbar-in{max-width:820px;margin:0 auto;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#examRoot .tabs{display:flex;gap:6px;flex-wrap:wrap}
+#examRoot .tab{padding:6px 12px;font-size:.9rem}
+#examRoot .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+#examRoot .timer{font-family:var(--display);font-weight:800;font-size:1.25rem;font-variant-numeric:tabular-nums}
+#examRoot .timer.low{color:var(--bad)}
+#examRoot .secinfo{font-size:.85rem;color:var(--muted)}
+#examRoot .q{display:grid;gap:10px;padding:18px 0;border-bottom:1px solid var(--line)}
+#examRoot .q:last-child{border-bottom:0}
+#examRoot .qhead{display:flex;gap:10px;align-items:flex-start}
+#examRoot .qn{flex:0 0 auto;font-family:var(--display);font-weight:800;min-width:2.2em}
+#examRoot .qtext{flex:1;font-weight:700}
+#examRoot .mk{flex:0 0 auto;font-size:.8rem;color:var(--muted);white-space:nowrap}
+#examRoot .flag{flex:0 0 auto;padding:4px 8px;font-size:.8rem}
+#examRoot .flag[aria-pressed="true"]{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+#examRoot .opts{display:grid;gap:6px;padding-left:2.2em}
+#examRoot label.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);cursor:pointer}
+#examRoot label.opt input{margin-top:4px}
+#examRoot label.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+#examRoot label.opt.right{border-color:var(--good);background:var(--good-soft)}
+#examRoot label.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+#examRoot .letter{font-weight:700;min-width:1.2em}
+#examRoot textarea{width:100%;min-height:110px;font:inherit;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical;margin-left:0}
+#examRoot .ans-wrap{padding-left:2.2em}
+#examRoot .nav{display:flex;flex-wrap:wrap;gap:5px}
+#examRoot .nav button{width:38px;height:34px;padding:0;font-size:.8rem;font-variant-numeric:tabular-nums}
+#examRoot .nav button.done{background:var(--accent-soft);border-color:var(--accent)}
+#examRoot .nav button.flagged{background:var(--warn-soft);border-color:var(--warn)}
+#examRoot .nav button.r{background:var(--good-soft);border-color:var(--good)}
+#examRoot .nav button.w{background:var(--bad-soft);border-color:var(--bad)}
+#examRoot .yours{background:var(--bg);border-radius:10px;padding:10px 12px;white-space:pre-wrap;min-height:2.5em}
+#examRoot .points{display:grid;gap:6px}
+#examRoot label.pt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+#examRoot label.pt input{margin-top:4px}
+#examRoot label.pt.on{border-color:var(--good);background:var(--good-soft)}
+#examRoot .ptm{margin-left:auto;font-size:.8rem;color:var(--muted);white-space:nowrap}
+#examRoot .score{font-family:var(--display);font-weight:800;font-variant-numeric:tabular-nums}
+#examRoot .big{font-size:3rem;line-height:1}
+#examRoot .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#examRoot .stat{background:var(--bg);border-radius:10px;padding:12px}
+#examRoot .stat b{display:block;font-family:var(--display);font-size:1.5rem;font-variant-numeric:tabular-nums}
+#examRoot .stat span{font-size:.85rem;color:var(--muted)}
+#examRoot .pill{display:inline-block;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
+#examRoot .pill.good{background:var(--good-soft);color:var(--good)}
+#examRoot .pill.bad{background:var(--bad-soft);color:var(--bad)}
+#examRoot .pill.warn{background:var(--warn-soft);color:var(--warn)}
+#examRoot .dialog{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+#examRoot .dialog.on{display:flex}
+#examRoot .dialog .card{max-width:440px;display:grid;gap:12px}
+#examRoot .sync{font-size:.8rem;color:var(--muted)}
+@media (max-width:560px){#examRoot .grid3{grid-template-columns:1fr}
+#examRoot .opts,#examRoot .ans-wrap{padding-left:0}}
+@media (prefers-reduced-motion:reduce){}
+</style>
+</head>
+<body>
+<nav class="apptabs"><div class="apptabs-in" role="tablist">
+  <span class="brand">HA101 Exam Prep</span>
+  <button class="apptab" role="tab" id="tabDrill" aria-selected="true" aria-controls="drillRoot">Quiz Drill</button>
+  <button class="apptab" role="tab" id="tabExam" aria-selected="false" aria-controls="examRoot">Mock Exam</button>
+</div></nav>
+<div id="drillRoot" role="tabpanel" aria-labelledby="tabDrill"><div class="wrap" id="drillApp"><div class="card">Loading questions…</div></div></div>
+<div id="examRoot" role="tabpanel" aria-labelledby="tabExam" hidden>
+  <div id="examBar"></div>
+  <div class="wrap" id="examApp"><div class="card">Loading the exam…</div></div>
+  <div class="dialog" id="dlg"><div class="card"><h2 id="dlgTitle"></h2><p id="dlgText" class="muted"></p><div class="btn-row"><button class="btn-primary" id="dlgOk"></button><button id="dlgCancel">Cancel</button></div></div></div>
+</div>
+<script>
+// ---------- Tabs: Quiz Drill and Mock Exam (each keeps its own progress) ----------
+window.HA = {};
+function showTab(name){
+  const drill = name !== 'exam';
+  document.getElementById('drillRoot').hidden = !drill;
+  document.getElementById('examRoot').hidden = drill;
+  document.getElementById('tabDrill').setAttribute('aria-selected', drill);
+  document.getElementById('tabExam').setAttribute('aria-selected', !drill);
+  if(drill && HA.drillEnter) HA.drillEnter();
+  if(!drill && HA.examEnter) HA.examEnter();
+}
+document.getElementById('tabDrill').onclick = () => { if(location.hash !== '#drill') location.hash = 'drill'; else showTab('drill') };
+document.getElementById('tabExam').onclick = () => { if(location.hash !== '#exam') location.hash = 'exam'; else showTab('exam') };
+window.addEventListener('hashchange', () => showTab(location.hash === '#exam' ? 'exam' : 'drill'));
+</script>
+<script>
+(function(){
+
+// ---------- Spaced repetition (Anki-style) ----------
+// Card: {s:state 0 new/1 learning/2 review/3 relearning, d:due ms, i:interval days, e:ease, st:learning step, l:lapses, t:last seen ms}
+const MIN = 60e3, DAY = 864e5;
+const HOUR = 36e5;
+const STEPS = [1*MIN, 10*MIN];          // learning steps: back in 1 minute, then 10 minutes
+const RELEARN = [10*MIN];
+const GRADUATE = 3*HOUR;                // first gap after a question is learned (cram mode)
+const MAX_GAP = 2*DAY;                  // cram mode never pushes a question more than 2 days away
+const MASTER_STREAK = 3;                // mastered = right 3 times in a row, with growing gaps
+const REFRESH_EVERY = 7;                // every 7th question may be an early pop-up of a mastered card
+const DEFAULT_EXAM = '2026-11-30';
+const LKEY = 'ha101-srs-v1';
+const WEEKS = {1:'Intro & pelvis',2:'Pelvis & hip',3:'Thigh, knee & leg',4:'Ankle & foot',5:'Foot & plexus',6:'Vertebral column',7:'Spine & shoulder',8:'Shoulder & forearm',9:'Elbow & hand',10:'Hand, thorax & cardiovascular',11:'Abdomen & pelvis',12:'Revision (viscera, biomechanics)'};
+
+let Q = [], byId = {}, S = null, app = document.getElementById('drillApp');
+let recent = [], cur = null, view = 'home', advanceTimer = null;
+let dbRef = null, saving = false, dirty = false, saveTimer = null, syncNote = 'Saving in this browser';
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a }
+function fuzz(days){ return days < 3 ? days : days * (0.92 + Math.random()*0.16) }
+
+function blank(){ return {v:1, t:0, cards:{}, ord:shuffle(Q.map(q=>q.id)), weeks:Object.keys(WEEKS).map(Number), canvas:true, kahoot:true, auto:true, n:0, focus:'kahoot-first', exam:DEFAULT_EXAM} }
+function card(id){ return S.cards[id] || {s:0,d:0,i:0,e:2.5,st:0,l:0,t:0,k:0} }
+const isK = q => q.s.includes('Kahoot');
+function inPool(q){
+  if(!S.weeks.includes(q.w)) return false;
+  if(S.focus==='kahoot-only') return isK(q);
+  if(S.focus==='canvas-only') return !isK(q);
+  return true;
+}
+function examTs(){ const t = Date.parse((S.exam||DEFAULT_EXAM)+'T09:00:00'); return isNaN(t) ? 0 : t }
+function daysLeft(){ return (examTs() - Date.now())/DAY }
+function mastered(c){ return c.s===2 && (c.k||0) >= MASTER_STREAK }
+function priority(q){ return S.focus==='kahoot-first' && isK(q) ? 0 : 1 }
+// Keep every gap short enough that a question comes back at least twice more before the exam
+function capGap(days){
+  const left = daysLeft();
+  let cap = MAX_GAP/DAY;
+  if(left > 0) cap = Math.min(cap, Math.max(1/24, left/3));
+  return Math.min(days, cap);
+}
+
+// Turn the previous version's per-question history into scheduled cards so nothing is lost
+function migrateOld(){
+  try{
+    const old = JSON.parse(localStorage.getItem('ha101-drill-v1'));
+    if(!old || !old.stats) return;
+    const now = Date.now();
+    for(const [id,st] of Object.entries(old.stats)){
+      if(!byId[id]) continue;
+      if(st.streak >= 2) S.cards[id] = {s:2,d:now,i:1,e:2.5,st:0,l:st.w||0,t:now};
+      else S.cards[id] = {s:1,d:now,i:0,e:2.5,st:0,l:st.w||0,t:now};
+    }
+    if(old.weeks) S.weeks = old.weeks; if('canvas' in old) S.canvas = old.canvas; if('kahoot' in old) S.kahoot = old.kahoot; if('auto' in old) S.auto = old.auto;
+  }catch(e){}
+}
+
+function schedule(id, grade, early){ // grade: 0 again, 1 hard (guessed), 2 good
+  const c = Object.assign({k:0}, card(id)), now = Date.now();
+  c.t = now;
+  if(grade===2) c.k++; else if(grade===0) c.k=0;
+  if(early){ // early pop-up of a mastered card: only a miss changes its schedule
+    if(grade===0){ c.l++; c.e=Math.max(1.3,c.e-0.2); c.i=Math.max(1/24,c.i*0.3); c.s=3; c.st=0; c.d=now+RELEARN[0] }
+    S.cards[id] = c; return c;
+  }
+  if(c.s===0 || c.s===1 || c.s===3){
+    const steps = c.s===3 ? RELEARN : STEPS;
+    if(c.s===0){ c.s=1; c.st=0 }
+    if(grade===0){ c.st=0; c.d=now+steps[0] }
+    else if(grade===1){ c.d=now+steps[Math.min(c.st,steps.length-1)] }
+    else { c.st++;
+      if(c.st >= steps.length){ c.i = capGap(c.s===3 ? Math.max(GRADUATE/DAY,c.i) : GRADUATE/DAY); c.s=2; c.st=0; c.d=now+c.i*DAY }
+      else c.d=now+steps[c.st];
+    }
+  } else { // review
+    if(grade===0){ c.l++; c.e=Math.max(1.3,c.e-0.2); c.i=Math.max(1/24,c.i*0.3); c.s=3; c.st=0; c.d=now+RELEARN[0] }
+    else if(grade===1){ c.e=Math.max(1.3,c.e-0.15); c.i=capGap(c.i*1.2); c.d=now+fuzz(c.i)*DAY }
+    else { c.i=capGap(Math.max(c.i+1/24,c.i*c.e)); c.d=now+fuzz(c.i)*DAY }
+  }
+  S.cards[id] = c; return c;
+}
+
+function counts(){
+  const now = Date.now(); let n=0,l=0,d=0,m=0,seen=0;
+  for(const q of Q){ if(!inPool(q)) continue; const c = card(q.id);
+    if(c.s===0){ n++; continue } seen++;
+    if((c.s===1||c.s===3) && c.d<=now+20*MIN) l++;
+    else if(c.s===2 && c.d<=now) d++;
+    if(mastered(c)) m++;
+  }
+  return {n,l,d,m,seen,total:Q.filter(inPool).length};
+}
+
+// Pick the next question: learning cards when due, then due reviews mixed with new cards,
+// with an occasional early pop-up of an older mastered card.
+function pickNext(){
+  const now = Date.now(), pool = Q.filter(inPool), ok = q => !recent.includes(q.id);
+  const learnDue = pool.filter(q => { const c=card(q.id); return (c.s===1||c.s===3) && c.d<=now && ok(q) }).sort((a,b)=>priority(a)-priority(b) || card(a.id).d-card(b.id).d);
+  if(learnDue.length) return {q:learnDue[0]};
+  S.n = (S.n||0) + 1;
+  const reviewsNotDue = pool.filter(q => { const c=card(q.id); return c.s===2 && c.d>now && ok(q) });
+  if(S.n % REFRESH_EVERY === 0 && reviewsNotDue.length){
+    const pick = reviewsNotDue.sort((a,b)=>card(a.id).t-card(b.id).t).slice(0,10);
+    return {q:pick[Math.floor(Math.random()*pick.length)], early:true};
+  }
+  const due = pool.filter(q => { const c=card(q.id); return c.s===2 && c.d<=now && ok(q) }).sort((a,b)=>priority(a)-priority(b) || card(a.id).d-card(b.id).d);
+  const ordIdx = {}; S.ord.forEach((id,i)=>ordIdx[id]=i);
+  const fresh = pool.filter(q => card(q.id).s===0 && ok(q)).sort((a,b)=>priority(a)-priority(b) || (ordIdx[a.id]??1e9)-(ordIdx[b.id]??1e9));
+  // While Kahoot questions are still being learned, a due Kahoot review always beats a new Canvas question
+  if(due.length && fresh.length && priority(due[0]) < priority(fresh[0])) return {q:due[0]};
+  if(due.length && (!fresh.length || S.n % 3 !== 0)) return {q:due[0]};
+  if(fresh.length) return {q:fresh[0]};
+  if(due.length) return {q:due[0]};
+  // Nothing due: pull the soonest learning card forward, else pop up a mastered one
+  const learnAny = pool.filter(q => { const c=card(q.id); return (c.s===1||c.s===3) && ok(q) }).sort((a,b)=>card(a.id).d-card(b.id).d);
+  if(learnAny.length) return {q:learnAny[0]};
+  if(reviewsNotDue.length){ const pick = reviewsNotDue.sort((a,b)=>card(a.id).d-card(b.id).d).slice(0,15); return {q:pick[Math.floor(Math.random()*pick.length)], early:true} }
+  const any = pool.filter(q=>!recent.includes(q.id));
+  return any.length ? {q:any[Math.floor(Math.random()*any.length)], early:true} : null;
+}
+
+function whenText(c){
+  const ms = c.d - Date.now();
+  if(ms < 90*MIN) return `Back in about ${Math.max(1,Math.round(ms/MIN))} minute${Math.round(ms/MIN)>1?'s':''}`;
+  if(ms < 20*HOUR){ const h = Math.round(ms/HOUR); return `Back in about ${h} hour${h>1?'s':''}` }
+  const d = ms/DAY; if(d < 1.5) return 'Back tomorrow';
+  return `Back in ${Math.round(d)} days`;
+}
+
+// ---------- Saving: your Claude account (all devices) + this browser ----------
+function persist(){
+  S.t = Date.now();
+  try{ localStorage.setItem(LKEY, JSON.stringify(S)) }catch(e){}
+  dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 1500);
+}
+async function flush(){
+  if(!dbRef || saving || !dirty) return;
+  saving = true; dirty = false;
+  try{ await dbRef.set(JSON.parse(JSON.stringify(S))); syncNote = 'Progress saved to your account'; }
+  catch(e){ dirty = true; syncNote = 'Saved in this browser; will sync to your account when it reconnects'; }
+  saving = false; updateSync();
+  if(dirty) saveTimer = setTimeout(flush, 4000);
+}
+window.addEventListener('pagehide', () => { if(dirty) flush() });
+function updateSync(){ const el = document.getElementById('sync'); if(el) el.textContent = syncNote }
+
+async function connectDb(){
+  try{
+    if(!window.claude || !claude.use) return;
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if(!db || !user) return;
+    const uid = await user.id(); if(!uid) return;
+    const ref = db.doc('data/users/' + uid + '/srs');
+    const timer = setTimeout(() => { syncNote = 'Couldn\'t reach your account yet; saving in this browser'; updateSync() }, 10000);
+    const snap = await ref.get(); clearTimeout(timer);
+    dbRef = ref;
+    if(snap.exists){
+      const remote = snap.data();
+      if(remote && remote.cards && (remote.t||0) > (S.t||0)){
+        S = Object.assign(blank(), JSON.parse(JSON.stringify(remote)));
+        try{ localStorage.setItem(LKEY, JSON.stringify(S)) }catch(e){}
+        if(view==='home') home();
+      } else { dirty = true; flush() }
+    } else { dirty = true; flush() }
+    syncNote = 'Progress saved to your account'; updateSync();
+  }catch(e){ syncNote = 'Saving in this browser'; updateSync() }
+}
+
+// ---------- Screens ----------
+function sectionStats(filter){
+  const now = Date.now(); let total=0,m=0,seen=0,due=0;
+  for(const q of Q){ if(!S.weeks.includes(q.w) || !filter(q)) continue; total++; const c = card(q.id);
+    if(c.s!==0) seen++; if(mastered(c)) m++;
+    if(c.s!==0 && c.d<=now) due++; }
+  return {total,m,seen,due};
+}
+function home(){
+  view = 'home'; cur = null; clearTimeout(advanceTimer);
+  const c = counts(), left = daysLeft();
+  const k = sectionStats(isK), cv = sectionStats(q=>!isK(q));
+  const examLabel = new Date(examTs()).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+  const leftLabel = left > 1 ? `${Math.ceil(left)} days to go` : left > 0 ? 'Tomorrow' : 'Exam date has passed';
+  const sec = (name, s, on) => `
+    <div class="section ${on?'':'off'}">
+      <div class="top"><b>${name}</b><span class="muted" style="font-variant-numeric:tabular-nums">${s.m}/${s.total} mastered · ${s.seen} seen</span></div>
+      <div class="bar"><i style="width:${s.total?s.m/s.total*100:0}%"></i></div>
+    </div>`;
+  const focusBtn = (val, label, sub) => `<button class="chip focus" data-f="${val}" aria-pressed="${S.focus===val}">${label}<span class="sub">${sub}</span></button>`;
+  app.innerHTML = `
+  <div><h1>HA101 Quiz Drill</h1><div class="muted">Human Anatomy 101 · basic & advanced quizzes + Kahoots, weeks 1–12 · text questions only</div></div>
+  <div class="card" style="display:grid;gap:14px">
+    <div class="top">
+      <div><div class="eyebrow">Cramming for</div><div style="font-family:var(--display);font-weight:800;font-size:1.3rem">${esc(examLabel)}</div></div>
+      <div style="text-align:right"><div class="big">${esc(leftLabel)}</div><label class="hint" for="exam">Change date <input type="date" id="exam" value="${esc(S.exam||DEFAULT_EXAM)}"></label></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b class="c-due">${c.d}</b><span>due now</span></div>
+      <div class="stat"><b class="c-learn">${c.l}</b><span>still learning</span></div>
+      <div class="stat"><b class="c-new">${c.n}</b><span>not seen yet</span></div>
+      <div class="stat"><b>${c.m}</b><span>mastered</span></div>
+    </div>
+    ${sec('Section 1 · Kahoot questions', k, S.focus!=='canvas-only')}
+    ${sec('Section 2 · Canvas basic & advanced quizzes', cv, S.focus!=='kahoot-only')}
+    <div class="btn-row"><button class="btn-primary" id="go">${c.seen ? 'Keep studying' : 'Start studying'}</button></div>
+    <div class="hint">Mastered means right 3 times in a row with growing gaps. Misses come back within minutes. Nothing gets pushed more than 2 days away, and gaps shrink as the exam gets closer.</div>
+    <div class="sync" id="sync">${esc(syncNote)}</div>
+  </div>
+  <div class="card" style="display:grid;gap:12px">
+    <h2>Focus</h2>
+    <div class="focus-row">
+      ${focusBtn('kahoot-first','Kahoots first','All Kahoot questions before any new Canvas ones')}
+      ${focusBtn('kahoot-only','Kahoots only','Just Section 1')}
+      ${focusBtn('canvas-only','Canvas quizzes only','Just Section 2')}
+      ${focusBtn('mixed','Everything mixed','No priority')}
+    </div>
+    <h2>Weeks</h2>
+    <div class="chips" id="wk">${Object.entries(WEEKS).map(([w,n]) => `<button class="chip" data-w="${w}" aria-pressed="${S.weeks.includes(+w)}">Week ${w} · ${n} <span class="muted">(${Q.filter(q=>q.w==w && (S.focus==='kahoot-only'?isK(q):S.focus==='canvas-only'?!isK(q):true)).length})</span></button>`).join('')}</div>
+    <label class="toggle"><input type="checkbox" id="auto" ${S.auto?'checked':''}> Jump to the next question automatically after a correct answer</label>
+    <div class="hint">Changing focus or weeks only changes what you're asked. Your progress on every question is kept.</div>
+  </div>`;
+  document.getElementById('go').onclick = () => { if(!counts().total) return; next() };
+  app.querySelectorAll('.focus').forEach(b => b.onclick = () => { S.focus = b.dataset.f; persist(); home() });
+  app.querySelectorAll('#wk .chip').forEach(b => b.onclick = () => {
+    const w = +b.dataset.w, on = S.weeks.includes(w);
+    if(on && S.weeks.length===1) return;
+    S.weeks = on ? S.weeks.filter(x=>x!==w) : S.weeks.concat(w); persist(); home();
+  });
+  document.getElementById('exam').onchange = e => { if(e.target.value){ S.exam = e.target.value; persist(); home() } };
+  document.getElementById('auto').onchange = e => { S.auto = e.target.checked; persist() };
+}
+
+function next(){
+  view = 'study'; clearTimeout(advanceTimer);
+  const p = pickNext();
+  if(!p){ home(); return }
+  const q = p.q, c = card(q.id);
+  recent.push(q.id); if(recent.length > 3) recent.shift();
+  const keep = q.c.some(x => /^(true|false)$/i.test(x) || /(all|none|both) of the above|^none$|^all of them$/i.test(x));
+  const order = keep ? q.c.map((_,i)=>i) : shuffle(q.c.map((_,i)=>i));
+  cur = {q, order, picked:new Set(), done:false, early:!!p.early};
+  const tag = p.early ? ['c-due','Mastered · pop-up'] : c.s===0 ? ['c-new','New'] : (c.s===1||c.s===3) ? ['c-learn', c.s===3?'Relearning':'Learning'] : ['c-due','Review'];
+  const k = counts();
+  app.innerHTML = `
+  <div class="top">
+    <div class="counts" title="New · Learning · Due"><span class="c-new">${k.n}</span><span class="c-learn">${k.l}</span><span class="c-due">${k.d}</span></div>
+    <button id="home">Menu</button>
+  </div>
+  <div class="card">
+    <div class="qmeta"><span class="tag ${tag[0]}">${tag[1]}</span><span>${isK(q)?'Section 1 · ':'Section 2 · '}${esc(q.s)}${q.k==='ma'?' · Select all that apply':''}</span></div>
+    <div class="qtext">${esc(q.q)}</div>
+    <div class="opts">${order.map((ci,n) => `<button class="opt" data-ci="${ci}"><span class="k">${n+1}</span><span>${esc(q.c[ci])}</span></button>`).join('')}</div>
+    ${q.k==='ma' ? `<div class="btn-row" style="margin-top:12px"><button class="btn-primary" id="check">Check answer</button></div>` : ''}
+    <div id="fb"></div>
+    <div class="btn-row" style="margin-top:12px;justify-content:space-between">
+      <span class="hint">Keyboard: 1–${order.length} to answer · Enter for next · G if you guessed</span>
+      <div class="btn-row"><button id="guess" style="display:none">I guessed</button><button id="next" class="btn-primary" style="display:none">Next</button></div>
+    </div>
+  </div>
+  <div class="sync" id="sync">${esc(syncNote)}</div>`;
+  document.getElementById('home').onclick = home;
+  app.querySelectorAll('.opt').forEach(b => b.onclick = () => pick(+b.dataset.ci));
+  if(q.k==='ma') document.getElementById('check').onclick = check;
+  document.getElementById('next').onclick = advance;
+  document.getElementById('guess').onclick = guessed;
+}
+function pick(ci){
+  if(cur.done) return;
+  if(cur.q.k==='ma'){ cur.picked.has(ci) ? cur.picked.delete(ci) : cur.picked.add(ci);
+    app.querySelectorAll('.opt').forEach(b => b.classList.toggle('sel', cur.picked.has(+b.dataset.ci))); return }
+  cur.picked = new Set([ci]); check();
+}
+function check(){
+  if(cur.done || !cur.picked.size) return;
+  cur.done = true;
+  const q = cur.q, ok = q.a.length===cur.picked.size && q.a.every(a => cur.picked.has(a));
+  cur.ok = ok;
+  app.querySelectorAll('.opt').forEach(b => { const ci=+b.dataset.ci; b.disabled=true; b.classList.remove('sel');
+    if(q.a.includes(ci)) b.classList.add('right'); else if(cur.picked.has(ci)) b.classList.add('wrong') });
+  cur.before = S.cards[q.id] ? Object.assign({}, S.cards[q.id]) : null;
+  const c = schedule(q.id, ok ? 2 : 0, cur.early); persist();
+  showFeedback(c);
+  if(ok) document.getElementById('guess').style.display='';
+  const nx = document.getElementById('next'); nx.style.display=''; nx.focus();
+  if(ok && S.auto && !q.n) advanceTimer = setTimeout(() => { if(cur && cur.q===q && cur.done && !cur.guessed) advance() }, 1300);
+}
+function showFeedback(c){
+  const q = cur.q, ok = cur.ok, ans = q.a.map(a => q.c[a]).join('; ');
+  const when = cur.early && ok ? 'Still remembered. Schedule unchanged.' : whenText(c);
+  document.getElementById('fb').innerHTML = `<div class="feedback ${ok?'ok':'no'}">${ok?(cur.guessed?'Correct, marked as a guess':'Correct'):'Not quite. Answer: '+esc(ans)}<span class="when">${esc(when)}</span>${q.n?`<span class="note">${esc(q.n)}</span>`:''}</div>`;
+}
+function guessed(){
+  if(!cur || !cur.done || !cur.ok || cur.guessed) return;
+  clearTimeout(advanceTimer); cur.guessed = true;
+  if(cur.before) S.cards[cur.q.id] = cur.before; else delete S.cards[cur.q.id];
+  const c = schedule(cur.q.id, 1, false); persist(); showFeedback(c);
+  document.getElementById('guess').style.display='none';
+}
+function advance(){ if(!cur || !cur.done) return; clearTimeout(advanceTimer); cur = null; next() }
+
+document.addEventListener('keydown', e => {
+  if(!cur || document.getElementById('drillRoot').hidden) return;
+  if(/^[1-9]$/.test(e.key) && !cur.done){ const ci = cur.order[+e.key-1]; if(ci!==undefined){ e.preventDefault(); pick(ci) } }
+  else if(e.key==='Enter'){ e.preventDefault(); cur.done ? advance() : (cur.q.k==='ma' && check()) }
+  else if((e.key==='g'||e.key==='G') && cur.done) guessed();
+});
+
+fetch('questions.json').then(r => r.json()).then(data => {
+  Q = data; Q.forEach(q => byId[q.id] = q);
+  let saved = null; try{ saved = JSON.parse(localStorage.getItem(LKEY)) }catch(e){}
+  S = Object.assign(blank(), saved || {});
+  if(!saved) migrateOld();
+  const known = new Set(S.ord); Q.forEach(q => { if(!known.has(q.id)) S.ord.push(q.id) });
+  home();
+  connectDb();
+}).catch(() => { app.innerHTML = '<div class="card">The question bank did not load. Reload the page to try again.</div>' });
+
+// When returning to the drill tab, show the drill menu with fresh counts
+HA.drillEnter = () => { if(Q.length && S && view !== 'study') home() };
+})();
+</script>
+<script>
+(function(){
+
+// ---------- Exam blueprint (from the Human Anatomy 101 final exam information on Canvas) ----------
+const SECTIONS = {
+  A:{name:'Section A', title:'Multiple-choice questions (human anatomy and biomechanics)', n:61, marks:61, mins:55, start:1},
+  B:{name:'Section B', title:'Human anatomy short-answer questions', n:30, marks:66, mins:65, start:62},
+  C:{name:'Section C', title:'Human biomechanics short-answer questions', n:8, marks:23, mins:30, start:92},
+};
+const MODES = {
+  full:{label:'Full exam', secs:['A','B','C'], mins:150, desc:'All three sections, 150 minutes, 150 marks'},
+  A:{label:'Section A only', secs:['A'], mins:55, desc:'61 multiple-choice questions, 55 minutes'},
+  B:{label:'Section B only', secs:['B'], mins:65, desc:'30 anatomy short answers, 66 marks, 65 minutes'},
+  C:{label:'Section C only', secs:['C'], mins:30, desc:'8 biomechanics short answers, 23 marks, 30 minutes'},
+};
+const LKEY = 'ha101-mock-v1';
+let MCQ = [], SAQ = {B:[],C:[]}, S = null, app = document.getElementById('examApp'), barHost = document.getElementById('examBar');
+let curSec = 'A', tick = null, dbRef = null, saving = false, dirty = false, saveT = null, syncNote = 'Saving in this browser';
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a }
+function fmtMarks(x){ return (Math.round(x*2)/2).toString() }
+function confirmBox(t, txt, ok, fn, cancel=true){
+  dlgTitle.textContent=t; dlgText.textContent=txt; dlgOk.textContent=ok; dlgCancel.style.display=cancel?'':'none'; dlg.classList.add('on');
+  dlgOk.onclick=()=>{dlg.classList.remove('on'); fn()}; dlgCancel.onclick=()=>dlg.classList.remove('on');
+}
+
+// ---------- Paper generation ----------
+// Section A: lecturer says almost all MCQs come from the weekly quizzes and Kahoots, so the paper samples those,
+// leaning on Kahoot questions, with a few model-exam questions, spread across the weeks.
+function makeA(){
+  const k = shuffle(MCQ.map((q,i)=>i).filter(i=>MCQ[i].k)).slice(0,20);
+  const m = shuffle(MCQ.map((q,i)=>i).filter(i=>MCQ[i].m)).slice(0,6);
+  const rest = shuffle(MCQ.map((q,i)=>i).filter(i=>!MCQ[i].k && !MCQ[i].m));
+  // spread the Canvas questions across weeks: round-robin by week
+  const byW = {}; rest.forEach(i => (byW[MCQ[i].w] = byW[MCQ[i].w] || []).push(i));
+  const weeks = shuffle(Object.keys(byW)), c = [];
+  while(c.length < 61 - k.length - m.length){ let added=false; for(const w of weeks){ if(byW[w].length && c.length < 61-k.length-m.length){ c.push(byW[w].shift()); added=true } } if(!added) break }
+  return shuffle(k.concat(m, c));
+}
+// Sections B and C: pick exactly n questions adding up to exactly the section's marks
+function pickExact(pool, n, total, needLong){
+  const idx = pool.map((q,i)=>i), sum = a => a.reduce((s,i)=>s+pool[i].m,0);
+  for(let attempt=0; attempt<400; attempt++){
+    const fixed = needLong ? [shuffle(idx.filter(i=>pool[i].m>=6))[0]] : [];
+    const cand = shuffle(idx.filter(i => !fixed.includes(i) && (!needLong || pool[i].m<6)));
+    const chosen = cand.slice(0, n-fixed.length), unused = cand.slice(n-fixed.length), target = total - sum(fixed);
+    for(let it=0; it<4000 && sum(chosen)!==target; it++){
+      const diff = sum(chosen)-target, pos = Math.floor(Math.random()*chosen.length), ui = Math.floor(Math.random()*unused.length);
+      const nd = diff - pool[chosen[pos]].m + pool[unused[ui]].m;
+      if(Math.abs(nd) < Math.abs(diff) || (nd===diff && Math.random()<0.3)){ const t = chosen[pos]; chosen[pos] = unused[ui]; unused[ui] = t }
+    }
+    if(sum(chosen)===target) return shuffle(chosen.concat(fixed));
+  }
+  return null;
+}
+function newAttempt(mode){
+  const secs = MODES[mode].secs, paper = {};
+  if(secs.includes('A')) paper.A = makeA();
+  if(secs.includes('B')) paper.B = pickExact(SAQ.B, 30, 66, true);
+  if(secs.includes('C')) paper.C = pickExact(SAQ.C, 8, 23, false);
+  S.cur = {mode, paper, ans:{A:{},B:{},C:{}}, flags:{}, start:Date.now(), timed:S.timed!==false, mins:MODES[mode].mins, stage:'exam', marks:{B:{},C:{}}};
+  curSec = secs[0]; persist();
+}
+
+// ---------- Saving ----------
+function persist(){
+  S.t = Date.now();
+  try{ localStorage.setItem(LKEY, JSON.stringify(S)) }catch(e){}
+  dirty = true; clearTimeout(saveT); saveT = setTimeout(flush, 1500);
+}
+async function flush(){
+  if(!dbRef || saving || !dirty) return;
+  saving = true; dirty = false;
+  try{ await dbRef.set(JSON.parse(JSON.stringify(S))); syncNote='Saved to your account' }
+  catch(e){ dirty = true; syncNote='Saved in this browser; will sync when it reconnects' }
+  saving = false; const el=document.getElementById('xsync'); if(el) el.textContent=syncNote;
+  if(dirty) saveT = setTimeout(flush, 4000);
+}
+window.addEventListener('pagehide', () => { if(dirty) flush() });
+async function connectDb(){
+  try{
+    if(!window.claude || !claude.use) return;
+    const [db,user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if(!db || !user) return; const uid = await user.id(); if(!uid) return;
+    const ref = db.doc('data/users/'+uid+'/mockexam');
+    const snap = await ref.get(); dbRef = ref;
+    if(snap.exists){ const r = snap.data(); if(r && (r.t||0) > (S.t||0)){ S = Object.assign({hist:[],cur:null,timed:true}, JSON.parse(JSON.stringify(r))); try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}; route() } else { dirty=true; flush() } }
+    else { dirty=true; flush() }
+    syncNote='Saved to your account'; const el=document.getElementById('xsync'); if(el) el.textContent=syncNote;
+  }catch(e){}
+}
+
+// ---------- Screens ----------
+function route(){
+  clearInterval(tick); barHost.innerHTML='';
+  if(!S.cur) return home();
+  if(S.cur.stage==='exam') return exam();
+  if(S.cur.stage==='mark') return marking();
+  return home();
+}
+
+function home(){
+  clearInterval(tick); barHost.innerHTML='';
+  const h = (S.hist||[]).slice().reverse();
+  app.innerHTML = `
+  <div><h1>HA101 Mock Final Exam</h1><p class="muted">Human Anatomy 101 (anatomy and biomechanics) · in-person, closed book · built to match the format on Canvas</p></div>
+  <div class="card" style="display:grid;gap:14px">
+    <h2>Exam format</h2>
+    <table class="fmt">
+      <tr><th>Part</th><th>Questions</th><th>Recommended time</th><th>Marks</th></tr>
+      <tr><td>A</td><td>Multiple-choice questions, answer all (1–61)</td><td>55 minutes</td><td>61</td></tr>
+      <tr><td>B</td><td>Human anatomy short-answer questions (62–91)</td><td>65 minutes</td><td>66</td></tr>
+      <tr><td>C</td><td>Human biomechanics short-answer questions (92–99)</td><td>30 minutes</td><td>23</td></tr>
+      <tr><td></td><td><b>Total duration 150 minutes</b></td><td></td><td><b>150</b></td></tr>
+    </table>
+    <ul class="rules">
+      <li>Closed book. Select the one best answer for each multiple-choice question. Some have two options, some four, some five.</li>
+      <li>Each multiple-choice question is worth 1 mark; no marks are deducted for wrong answers.</li>
+      <li>Short answers: marks are shown at the end of each question. Write as you would in the answer booklet.</li>
+      <li>Every attempt is a fresh paper. Section A is drawn from the weekly basic and advanced quizzes, the Kahoots and the model exam. Sections B and C come from the final exam items list and the model exam.</li>
+      <li>After you submit, multiple-choice questions mark themselves and you mark your short answers against the marking points.</li>
+    </ul>
+  </div>
+  ${S.cur ? `<div class="card" style="display:grid;gap:10px"><h2>Attempt in progress</h2><p class="muted">${esc(MODES[S.cur.mode].label)} started ${new Date(S.cur.start).toLocaleString()}.</p><div class="btn-row"><button class="btn-primary" id="resume">${S.cur.stage==='mark'?'Continue marking':'Resume exam'}</button></div></div>` : `
+  <div class="card" style="display:grid;gap:12px">
+    <h2>Start a paper</h2>
+    <div class="modes">${Object.entries(MODES).map(([k,m]) => `<button class="mode ${k==='full'?'main':''}" data-m="${k}"><b>${m.label}</b><span>${m.desc}</span></button>`).join('')}</div>
+    <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="timed" ${S.timed!==false?'checked':''}> Timed (submits automatically when time runs out)</label>
+  </div>`}
+  <div class="card" style="display:grid;gap:10px">
+    <h2>Past attempts</h2>
+    ${h.length ? `<table class="fmt"><tr><th>Date</th><th>Paper</th><th>A</th><th>B</th><th>C</th><th>Total</th></tr>${h.map(x => `<tr><td>${new Date(x.date).toLocaleDateString(undefined,{day:'numeric',month:'short'})} ${new Date(x.date).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</td><td>${esc(MODES[x.mode].label)}</td><td>${x.A!=null?fmtMarks(x.A)+'/61':'–'}</td><td>${x.B!=null?fmtMarks(x.B)+'/66':'–'}</td><td>${x.C!=null?fmtMarks(x.C)+'/23':'–'}</td><td><b>${fmtMarks(x.total)}/${x.out}</b> <span class="muted">(${Math.round(x.total/x.out*100)}%)</span></td></tr>`).join('')}</table>` : '<p class="muted">No attempts yet. Your scores will be listed here.</p>'}
+    <div class="sync" id="xsync">${esc(syncNote)}</div>
+  </div>`;
+  const r = document.getElementById('resume'); if(r) r.onclick = route;
+  app.querySelectorAll('.mode').forEach(b => b.onclick = () => { newAttempt(b.dataset.m); window.scrollTo(0,0); exam() });
+  const t = document.getElementById('timed'); if(t) t.onchange = e => { S.timed = e.target.checked; persist() };
+}
+
+function qNum(sec, i){ return SECTIONS[sec].start + i }
+function secOf(){ return MODES[S.cur.mode].secs }
+function answeredCount(sec){
+  const p = S.cur.paper[sec]||[], a = S.cur.ans[sec];
+  return p.filter((_,i)=> sec==='A' ? a[i]!=null : (a[i]||'').trim().length>0).length;
+}
+function remaining(){ return S.cur.start + S.cur.mins*60e3 - Date.now() }
+function fmtTime(ms){ ms=Math.max(0,ms); const h=Math.floor(ms/36e5), m=Math.floor(ms%36e5/6e4), s=Math.floor(ms%6e4/1e3); return (h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(s).padStart(2,'0') }
+
+function renderBar(){
+  const secs = secOf();
+  barHost.innerHTML = `<div class="xbar"><div class="xbar-in">
+    <div class="tabs" role="tablist">${secs.map(s => `<button class="tab" role="tab" data-s="${s}" aria-selected="${s===curSec}">${SECTIONS[s].name} <span class="muted" style="color:inherit;opacity:.8">${answeredCount(s)}/${S.cur.paper[s].length}</span></button>`).join('')}</div>
+    <div class="btn-row">${S.cur.timed ? `<span class="timer" id="timer">${fmtTime(remaining())}</span>` : `<span class="hint">Untimed</span>`}<button class="btn-primary" id="submit">Submit</button></div>
+  </div></div>`;
+  barHost.querySelectorAll('.tab').forEach(b => b.onclick = () => { curSec = b.dataset.s; exam(); window.scrollTo(0,0) });
+  document.getElementById('submit').onclick = () => {
+    const un = secs.reduce((n,s)=>n+S.cur.paper[s].length-answeredCount(s),0);
+    confirmBox('Submit your paper?', un ? `${un} question${un>1?'s are':' is'} unanswered. You can't change answers after submitting.` : 'You can\'t change answers after submitting.', 'Submit', submit);
+  };
+}
+function exam(){
+  clearInterval(tick);
+  const sec = curSec, info = SECTIONS[sec], paper = S.cur.paper[sec];
+  renderBar();
+  let html = `<div class="card"><div class="top"><div><h2>${info.name}: ${esc(info.title)}</h2><p class="secinfo">${paper.length} questions · ${info.marks} marks · recommended ${info.mins} minutes</p></div></div>
+    ${sec==='A' ? '<p class="hint" style="margin-top:8px">Choose one answer. Each question is worth 1 mark. No marks are deducted for incorrect answers.</p>' : '<p class="hint" style="margin-top:8px">Answer in the box as you would in the answer booklet. Marks are shown for each question.</p>'}
+    <div class="nav" style="margin-top:12px" id="nav">${paper.map((_,i)=>{ const done = sec==='A' ? S.cur.ans.A[i]!=null : (S.cur.ans[sec][i]||'').trim(); const fl = S.cur.flags[sec+i]; return `<button data-i="${i}" class="${fl?'flagged':done?'done':''}" aria-label="Question ${qNum(sec,i)}">${qNum(sec,i)}</button>` }).join('')}</div>
+  </div><div class="card">`;
+  paper.forEach((qi,i) => {
+    const n = qNum(sec,i), fl = !!S.cur.flags[sec+i];
+    if(sec==='A'){
+      const q = MCQ[qi], a = S.cur.ans.A[i];
+      html += `<div class="q" id="q${i}"><div class="qhead"><span class="qn">${n})</span><span class="qtext">${esc(q.q)}</span><span class="mk">(1 mark)</span><button class="flag" data-f="${i}" aria-pressed="${fl}">Flag</button></div>
+        <div class="opts">${q.c.map((c,j)=>`<label class="opt ${a===j?'sel':''}"><input type="radio" name="a${i}" value="${j}" ${a===j?'checked':''}><span class="letter">${'abcdefg'[j]}.</span><span>${esc(c)}</span></label>`).join('')}</div></div>`;
+    } else {
+      const q = SAQ[sec][qi];
+      html += `<div class="q" id="q${i}"><div class="qhead"><span class="qn">${n})</span><span class="qtext">${esc(q.q)}</span><span class="mk">(${fmtMarks(q.m)} mark${q.m>1?'s':''})</span><button class="flag" data-f="${i}" aria-pressed="${fl}">Flag</button></div>
+        <div class="ans-wrap"><label class="hint" for="t${i}">Answer to question ${n}</label><textarea id="t${i}" data-i="${i}">${esc(S.cur.ans[sec][i]||'')}</textarea></div></div>`;
+    }
+  });
+  const secs = secOf(), idx = secs.indexOf(sec);
+  html += `</div><div class="btn-row" style="justify-content:space-between">${idx>0?`<button id="prevSec">← ${SECTIONS[secs[idx-1]].name}</button>`:'<span></span>'}${idx<secs.length-1?`<button class="btn-primary" id="nextSec">${SECTIONS[secs[idx+1]].name} →</button>`:'<button class="btn-primary" id="endSubmit">Submit paper</button>'}</div>
+  <div class="btn-row"><button id="leave">Save and leave</button><span class="sync" id="xsync">${esc(syncNote)}</span></div>`;
+  app.innerHTML = html;
+  app.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => {
+    const i = +r.name.slice(1); S.cur.ans.A[i] = +r.value; persist();
+    r.closest('.opts').querySelectorAll('label.opt').forEach(l => l.classList.toggle('sel', l.querySelector('input').checked));
+    updateNav(); renderBarCounts();
+  });
+  app.querySelectorAll('textarea').forEach(t => t.oninput = () => { S.cur.ans[sec][+t.dataset.i] = t.value; persist(); updateNav(); renderBarCounts() });
+  app.querySelectorAll('.flag').forEach(b => b.onclick = () => { const k = sec + b.dataset.f; S.cur.flags[k] = !S.cur.flags[k]; b.setAttribute('aria-pressed', !!S.cur.flags[k]); persist(); updateNav() });
+  app.querySelectorAll('#nav button').forEach(b => b.onclick = () => document.getElementById('q'+b.dataset.i).scrollIntoView({block:'start'}));
+  const p = document.getElementById('prevSec'); if(p) p.onclick = () => { curSec = secs[idx-1]; exam(); window.scrollTo(0,0) };
+  const nx = document.getElementById('nextSec'); if(nx) nx.onclick = () => { curSec = secs[idx+1]; exam(); window.scrollTo(0,0) };
+  const es = document.getElementById('endSubmit'); if(es) es.onclick = () => document.getElementById('submit').click();
+  document.getElementById('leave').onclick = () => { flush(); home() };
+  if(S.cur.timed){
+    tick = setInterval(() => { const r = remaining(), el = document.getElementById('timer');
+      if(el){ el.textContent = fmtTime(r); el.classList.toggle('low', r < 10*60e3) }
+      if(r <= 0){ clearInterval(tick); submit(); confirmBox('Time is up','Your paper has been submitted. Now mark your short answers.','OK',()=>{},false) } }, 1000);
+  }
+}
+function updateNav(){
+  const sec = curSec;
+  document.querySelectorAll('#nav button').forEach(b => { const i=+b.dataset.i; const done = sec==='A' ? S.cur.ans.A[i]!=null : (S.cur.ans[sec][i]||'').trim(); b.className = S.cur.flags[sec+i] ? 'flagged' : done ? 'done' : '' });
+}
+function renderBarCounts(){ barHost.querySelectorAll('.tab').forEach(b => { const s=b.dataset.s; b.querySelector('span').textContent = `${answeredCount(s)}/${S.cur.paper[s].length}` }) }
+
+function submit(){
+  clearInterval(tick);
+  S.cur.stage = 'mark'; S.cur.end = Date.now(); persist();
+  curSec = secOf()[0]; window.scrollTo(0,0); marking();
+}
+
+function scoreA(){ return (S.cur.paper.A||[]).filter((qi,i)=>S.cur.ans.A[i]===MCQ[qi].a).length }
+function scoreSAQ(sec){ const p = S.cur.paper[sec]||[]; let t = 0; p.forEach((qi,i)=>{ const q = SAQ[sec][qi], got = S.cur.marks[sec][i]||[]; t += Math.min(q.m, got.reduce((s,j)=>s+q.p[j][1],0)) }); return t }
+
+function marking(){
+  clearInterval(tick);
+  const secs = secOf();
+  const tabs = secs.map(s => `<button class="tab" role="tab" data-s="${s}" aria-selected="${s===curSec}">${SECTIONS[s].name}</button>`).join('');
+  barHost.innerHTML = `<div class="xbar"><div class="xbar-in"><div class="tabs">${tabs}<button class="tab" data-s="R" aria-selected="${curSec==='R'}">Results</button></div><span class="hint">Marking</span></div></div>`;
+  barHost.querySelectorAll('.tab').forEach(b => b.onclick = () => { curSec = b.dataset.s; marking(); window.scrollTo(0,0) });
+  if(curSec==='R') return results();
+  const sec = curSec, info = SECTIONS[sec], paper = S.cur.paper[sec];
+  let html = '';
+  if(sec==='A'){
+    const sc = scoreA();
+    html += `<div class="card"><div class="top"><h2>${info.name}: multiple choice</h2><span class="score" style="font-size:1.4rem">${sc}/${paper.length}</span></div>
+      <p class="hint" style="margin-top:6px">Marked automatically. Green is the correct answer; red is your answer where it was wrong.</p>
+      <div class="nav" style="margin-top:12px">${paper.map((qi,i)=>`<button data-i="${i}" class="${S.cur.ans.A[i]===MCQ[qi].a?'r':'w'}">${qNum('A',i)}</button>`).join('')}</div></div><div class="card">`;
+    paper.forEach((qi,i) => { const q = MCQ[qi], a = S.cur.ans.A[i], ok = a===q.a;
+      html += `<div class="q" id="q${i}"><div class="qhead"><span class="qn">${qNum('A',i)})</span><span class="qtext">${esc(q.q)}</span><span class="pill ${ok?'good':'bad'}">${ok?'1/1':a==null?'Blank':'0/1'}</span></div>
+      <div class="opts">${q.c.map((c,j)=>`<label class="opt ${j===q.a?'right':(j===a?'wrong':'')}"><span class="letter">${'abcdefg'[j]}.</span><span>${esc(c)}</span></label>`).join('')}</div>
+      <p class="hint" style="padding-left:2.2em">Source: ${esc(q.s)}</p></div>` });
+    html += '</div>';
+  } else {
+    const sc = scoreSAQ(sec);
+    html += `<div class="card" style="display:grid;gap:8px"><div class="top"><h2>${info.name}: mark your answers</h2><span class="score" style="font-size:1.4rem" id="secScore">${fmtMarks(sc)}/${info.marks}</span></div>
+      <p class="hint">Tick each marking point your answer clearly covers. Be strict: give the mark only if an examiner would.</p></div><div class="card">`;
+    paper.forEach((qi,i) => { const q = SAQ[sec][qi], got = S.cur.marks[sec][i]||[], your = (S.cur.ans[sec][i]||'').trim();
+      html += `<div class="q"><div class="qhead"><span class="qn">${qNum(sec,i)})</span><span class="qtext">${esc(q.q)}</span><span class="pill warn" id="qs${i}">${fmtMarks(Math.min(q.m,got.reduce((s,j)=>s+q.p[j][1],0)))}/${fmtMarks(q.m)}</span></div>
+        <div class="ans-wrap" style="display:grid;gap:8px"><div class="hint">Your answer</div><div class="yours">${your?esc(your):'<span class="muted">No answer written</span>'}</div>
+        <div class="hint">Marking points</div><div class="points">${q.p.map(([t,v],j)=>`<label class="pt ${got.includes(j)?'on':''}"><input type="checkbox" data-i="${i}" data-j="${j}" ${got.includes(j)?'checked':''}><span>${esc(t)}</span><span class="ptm">${fmtMarks(v)} mark${v>1?'s':''}</span></label>`).join('')}</div></div></div>` });
+    html += '</div>';
+  }
+  const idx = secs.indexOf(sec);
+  html += `<div class="btn-row" style="justify-content:flex-end">${idx<secs.length-1?`<button class="btn-primary" id="nextM">Next: ${SECTIONS[secs[idx+1]].name} →</button>`:`<button class="btn-primary" id="nextM">See results →</button>`}</div>`;
+  app.innerHTML = html;
+  app.querySelectorAll('.nav button').forEach(b => b.onclick = () => document.getElementById('q'+b.dataset.i).scrollIntoView({block:'start'}));
+  app.querySelectorAll('label.pt input').forEach(cb => cb.onchange = () => {
+    const i=+cb.dataset.i, j=+cb.dataset.j, arr = S.cur.marks[sec][i] = (S.cur.marks[sec][i]||[]).filter(x=>x!==j);
+    if(cb.checked) arr.push(j);
+    cb.closest('label').classList.toggle('on', cb.checked);
+    const q = SAQ[sec][S.cur.paper[sec][i]];
+    document.getElementById('qs'+i).textContent = `${fmtMarks(Math.min(q.m,arr.reduce((s,k)=>s+q.p[k][1],0)))}/${fmtMarks(q.m)}`;
+    document.getElementById('secScore').textContent = `${fmtMarks(scoreSAQ(sec))}/${SECTIONS[sec].marks}`;
+    persist();
+  });
+  document.getElementById('nextM').onclick = () => { curSec = idx<secs.length-1 ? secs[idx+1] : 'R'; marking(); window.scrollTo(0,0) };
+}
+
+function results(){
+  const secs = secOf(), sc = {}, out = secs.reduce((s,k)=>s+SECTIONS[k].marks,0);
+  secs.forEach(s => sc[s] = s==='A' ? scoreA() : scoreSAQ(s));
+  const total = secs.reduce((s,k)=>s+sc[k],0), pct = Math.round(total/out*100);
+  const used = Math.round(((S.cur.end||Date.now()) - S.cur.start)/60e3);
+  // weakest topics in the short answers
+  const weak = {};
+  ['B','C'].filter(s=>secs.includes(s)).forEach(s => S.cur.paper[s].forEach((qi,i)=>{ const q=SAQ[s][qi], got=(S.cur.marks[s][i]||[]).reduce((a,j)=>a+q.p[j][1],0); const w = weak[q.t] = weak[q.t]||{got:0,of:0}; w.got+=Math.min(q.m,got); w.of+=q.m }));
+  const weakList = Object.entries(weak).filter(([,v])=>v.of>=2).sort((a,b)=>a[1].got/a[1].of-b[1].got/b[1].of).slice(0,5);
+  app.innerHTML = `
+  <div class="card" style="display:grid;gap:14px">
+    <div class="top"><div><div class="hint">${esc(MODES[S.cur.mode].label)} · ${used} minutes used</div><div class="score big">${fmtMarks(total)}<span class="muted" style="font-size:1.4rem">/${out}</span></div></div>
+      <span class="pill ${pct>=65?'good':pct>=50?'warn':'bad'}" style="font-size:1rem">${pct}%</span></div>
+    <div class="grid3">${secs.map(s => `<div class="stat"><b>${fmtMarks(sc[s])}/${SECTIONS[s].marks}</b><span>${SECTIONS[s].name} · ${Math.round(sc[s]/SECTIONS[s].marks*100)}%</span></div>`).join('')}</div>
+    ${weakList.length ? `<div><h3>Topics to revise from your short answers</h3><ul class="rules" style="margin-top:6px">${weakList.map(([t,v])=>`<li>${esc(t)}: ${fmtMarks(v.got)}/${fmtMarks(v.of)}</li>`).join('')}</ul></div>` : ''}
+    <div class="btn-row"><button class="btn-primary" id="save">Save result and finish</button></div>
+    <p class="hint">Missed multiple-choice questions are all in the Quiz Drill tab too, so drilling there covers Section A.</p>
+  </div>`;
+  document.getElementById('save').onclick = () => {
+    S.hist = S.hist || []; S.hist.push({date:S.cur.start, mode:S.cur.mode, A:secs.includes('A')?sc.A:null, B:secs.includes('B')?sc.B:null, C:secs.includes('C')?sc.C:null, total, out});
+    S.cur = null; persist(); flush(); home(); window.scrollTo(0,0);
+  };
+}
+
+Promise.all([fetch('mcq.json').then(r=>r.json()), fetch('saq.json').then(r=>r.json())]).then(([m,s]) => {
+  MCQ = m; SAQ = s;
+  let saved = null; try{ saved = JSON.parse(localStorage.getItem(LKEY)) }catch(e){}
+  S = Object.assign({hist:[], cur:null, timed:true, t:0}, saved||{});
+  if(S.cur){ curSec = S.cur.stage==='mark' ? MODES[S.cur.mode].secs[0] : MODES[S.cur.mode].secs[0] }
+  route(); connectDb();
+}).catch(() => { app.innerHTML = '<div class="card">The exam questions did not load. Reload the page to try again.</div>' });
+
+HA.examEnter = () => { if(MCQ.length && S && !(S.cur && S.cur.stage === 'exam')) route() };
+})();
+showTab(location.hash === '#exam' ? 'exam' : 'drill');
+</script>
+</body>
+</html>

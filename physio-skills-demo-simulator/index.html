@@ -1,0 +1,2316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physio Skills Demo Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: fixed control rail on the left, full-bleed 3D stage on the right; clinical teal accent, single light theme. */
+  color-scheme:light;
+  --ink:#1b2430;--muted:#667080;--faint:#98a0ab;--paper:#fbfaf7;--card:#ffffff;--line:#e5e1d9;--soft:#f2f0eb;
+  --accent:#0f766e;--accent-ink:#0b5a54;--accent-soft:#ddf1ee;--warn:#b45309;--warn-soft:#fdf0dc;--bad:#b42318;--bad-soft:#fde7e4;--good:#1f7a3f;--good-soft:#e2f3e7;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:'IBM Plex Sans',system-ui,sans-serif;color:var(--ink);background:var(--soft);font-size:14px;-webkit-font-smoothing:antialiased}
+#app{display:grid;grid-template-columns:380px 1fr;height:100%}
+aside{background:var(--paper);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{padding:13px 16px 11px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.brand h1{font-size:15.5px;margin:0;font-weight:700;letter-spacing:-.01em}
+.brand div span{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:2px;padding:8px 10px 0;border-bottom:1px solid var(--line)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs button{flex:1;border:0;background:none;padding:9px 4px 10px;font:inherit;font-weight:600;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.panel{overflow:auto;padding:14px 14px 48px;flex:1;display:none}
+.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 12px 13px;margin-bottom:12px}
+.card h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}
+.lbl{font-size:12px;color:var(--muted);margin:8px 0 5px;font-weight:500}
+.lbl:first-child{margin-top:0}
+select,input[type=text],input[type=number],textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+textarea{min-height:110px;resize:vertical;font-size:13px;line-height:1.4}
+select:focus,input:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.seg{display:flex;background:var(--soft);border-radius:9px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--muted);padding:7px 4px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.row.spread{justify-content:space-between}
+.btn{border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;font-weight:600;padding:7px 11px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.btn:hover{border-color:#cfc9be}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-ink)}
+.btn.small{font-size:12px;padding:4px 8px}
+.btn.ghost{background:none}
+.btn.danger{color:var(--bad)}
+.check{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.meta{font-size:12.5px;color:var(--muted);margin:10px 0 0;line-height:1.45}
+.val{font-family:var(--mono);font-weight:600;font-size:15px}
+.rangeNote{font-size:11.5px;color:var(--faint);display:flex;justify-content:space-between;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.sm{padding:2px 8px;font-size:11px;font-weight:600;cursor:default}
+.note{font-size:12px;color:var(--muted);line-height:1.45;margin-top:8px}
+.result{margin-top:10px;padding:9px 10px;border-radius:8px;font-size:13px;line-height:1.4}
+.result.good{background:var(--good-soft);color:var(--good)}
+.result.warn{background:var(--warn-soft);color:var(--warn)}
+.result.bad{background:var(--bad-soft);color:var(--bad)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--soft);border-radius:8px;padding:8px 10px}
+.stat b{display:block;font-family:var(--mono);font-size:18px}
+.stat span{font-size:11.5px;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.sec{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:10px 0 2px}
+.item{display:flex;gap:8px;align-items:flex-start;padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.item .txt{flex:1;font-size:13px;line-height:1.4;word-break:break-word}
+.item .txt[contenteditable=true]{outline:2px solid var(--accent-soft);border-radius:4px;padding:0 3px}
+.item .acts{display:flex;gap:4px;flex-shrink:0}
+.item .tag{display:inline-block;margin-top:4px;font-size:11px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);border-radius:999px;padding:1px 8px}
+.item .tag.saved{color:#5b3fa8;background:#ece6fb}
+.item input[type=checkbox]{margin-top:3px;width:16px;height:16px;accent-color:var(--good)}
+.item.done{background:var(--good-soft);border-color:#bfe2c9}
+.item .mk{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.iconbtn{border:0;background:none;cursor:pointer;color:var(--faint);font-size:13px;padding:2px 4px;border-radius:5px}
+.iconbtn:hover{background:var(--soft);color:var(--ink)}
+.empty{font-size:12.5px;color:var(--faint);padding:10px 2px}
+.score{font-family:var(--mono);font-size:22px;font-weight:600}
+.timer{font-family:var(--mono);font-size:22px;font-weight:600}
+.sync{font-size:11px;color:var(--faint);margin-left:auto}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:#efece6}
+#cv{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;pointer-events:none}
+.hud>*{pointer-events:auto}
+.hudcard{background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border:1px solid rgba(0,0,0,.06);border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px rgba(30,30,20,.08)}
+#hudInfo{top:12px;left:12px;max-width:min(420px,calc(100% - 24px))}
+#hudInfo .mode{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;color:#fff;background:var(--accent);border-radius:5px;padding:2px 6px;margin-right:6px;vertical-align:1px}
+#hudInfo .ttl{font-weight:600;font-size:14px}
+#hudInfo .sub{font-size:12px;color:var(--muted);margin-top:3px}
+#views{top:12px;right:12px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:300px}
+#views button{border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.9);font:inherit;font-size:12px;font-weight:600;padding:5px 9px;border-radius:7px;cursor:pointer;color:var(--ink)}
+#hudErgo{left:12px;bottom:12px;font-size:12px;max-width:340px}
+#hudErgo .big{font-family:var(--mono);font-weight:600;font-size:14px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+#hudTimer{top:12px;left:50%;transform:translateX(-50%)}
+#hudTimer .timer{font-size:20px}
+.glabel{position:absolute;transform:translate(-50%,-140%);background:var(--ink);color:#fff;font-family:var(--mono);font-weight:600;font-size:13px;padding:3px 8px;border-radius:6px;pointer-events:none;white-space:nowrap}
+#drillBox{left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,calc(100% - 24px))}
+#drillBox .q{font-weight:600;font-size:15px}
+#drillBox .row{margin-top:8px;flex-wrap:nowrap}
+#drillBox input{font-family:var(--mono);font-size:18px;font-weight:600;text-align:center}
+#drillBox .r{margin-top:8px;font-size:13px}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted);background:#efece6}
+
+#app.focus{grid-template-columns:1fr}
+#app.focus aside{display:none}
+#stage.viva .hud,#stage.viva #gonioLabel{display:none!important}
+#vivaLayer{position:absolute;inset:0;display:flex;flex-direction:column;pointer-events:none;z-index:5}
+#vivaLayer[hidden],.vprep[hidden],#vDisc[hidden],.vfeed[hidden]{display:none!important}
+#vivaLayer>*{pointer-events:auto}
+#vDisc{pointer-events:none!important}
+#vDisc>*{pointer-events:auto}
+.vbar{display:flex;align-items:center;gap:14px;padding:10px 14px;background:rgba(251,250,247,.95);border-bottom:1px solid var(--line);backdrop-filter:blur(6px);flex-wrap:wrap}
+.vbar>div:first-child{flex:1;min-width:0}
+.vtag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;color:#fff;background:var(--accent);border-radius:5px;padding:2px 6px;margin-right:8px}
+.vsub{color:var(--muted);font-size:12.5px;margin-left:10px}
+.vtimer{font-family:var(--mono);font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.vtimer.low{color:var(--bad)}
+.vbtns{display:flex;gap:6px}
+.vprep{flex:1;overflow:auto;background:var(--paper);display:grid;grid-template-columns:minmax(260px,1fr) 1.6fr;gap:18px;padding:18px;align-items:start}
+.vscen{position:sticky;top:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.vscen h4{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.vscen p{line-height:1.55;margin:0 0 10px;font-size:14.5px;max-width:62ch}
+.vqs{display:flex;flex-direction:column;gap:10px}
+.vq{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.vqn{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--accent-ink)}
+.vqt{font-size:14px;line-height:1.45;margin:3px 0 8px}
+.vq textarea{min-height:76px}
+#vDisc{flex:1;position:relative;min-height:0}
+.vnotes{position:absolute;top:12px;right:12px;bottom:12px;width:min(320px,38%);background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;padding:10px 12px;overflow:auto}
+.vnotes.min{bottom:auto}
+.vnotes.min #vNotesList{display:none}
+.vnote{padding:8px;border-radius:8px;margin-top:6px;border:1px solid transparent}
+.vnote.on{border-color:var(--accent);background:var(--accent-soft)}
+.vnote pre{white-space:pre-wrap;font:inherit;font-size:12.5px;margin:4px 0 0}
+.vnote .vqt{font-size:12.5px;margin:2px 0 0;color:var(--muted)}
+.vbottom{position:absolute;left:12px;right:calc(min(320px,38%) + 24px);bottom:12px;display:flex;flex-direction:column;gap:8px;max-width:760px}
+.vexam,.vans{background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px rgba(30,30,20,.08)}
+.vwho{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.vwho span{text-transform:none;letter-spacing:0;font-weight:500;color:var(--accent-ink);margin-left:8px}
+.vsay{font-size:16px;line-height:1.45;margin-top:4px;min-height:24px}
+.vans textarea{min-height:70px;max-height:160px}
+.vpartial{font-size:13px;color:var(--muted);font-style:italic}
+.btn.rec{background:var(--bad);border-color:var(--bad);color:#fff}
+.recdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:7px;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion: reduce){.recdot{animation:none}}
+.vfeed{flex:1;overflow:auto;background:var(--paper)}
+.vfeedin{max-width:980px;margin:0 auto;padding:22px 18px 40px}
+.vfeedin h2{margin:0;font-size:20px;text-wrap:balance}
+.vfhead{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.vmark{text-align:right}.vmark b{font-family:var(--mono);font-size:30px;display:block}.vmark span{font-size:12px;color:var(--muted)}
+.vover{font-size:15px;line-height:1.55;max-width:70ch}
+.vsp h4{margin:6px 0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.vsp ul{margin:0;padding-left:18px;line-height:1.5}
+.vtab{width:100%;border-collapse:collapse;margin-top:14px;font-size:13.5px}
+.vtab th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:600;padding:6px;border-bottom:1px solid var(--line)}
+.vtab td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.vtab tr.cat td{background:var(--soft);font-weight:700;font-size:12px}
+.vtab .qrow{cursor:pointer}.vtab .qrow:hover,.vtab .qrow.open{background:#fff}
+.vtab .qn{font-family:var(--mono);font-weight:600;width:34px}
+.vtab .qdet td{background:#fff}
+.vtab .qdet p{margin:6px 0}
+.vtab blockquote{margin:4px 0;padding:6px 10px;border-left:3px solid var(--line);background:var(--soft);border-radius:0 6px 6px 0}
+.vtab pre{white-space:pre-wrap;font:inherit;font-size:12.5px;margin:0}
+.tl{width:30px;height:30px;border-radius:50%;border:0;font:inherit;font-weight:700;font-size:12px;cursor:pointer;color:#fff}
+.tl:disabled{cursor:default}
+.tl.p{background:#2f9e44}.tl.c{background:#d99a00}.tl.n{background:#d9381e}.tl.u{background:#d6d2ca;color:var(--muted)}
+.lights{display:flex;gap:3px;margin-top:5px}
+.ldot{width:9px;height:9px;border-radius:50%;background:#d6d2ca}
+.ldot.p{background:#2f9e44}.ldot.c{background:#d99a00}.ldot.n{background:#d9381e}
+.vtrans{margin-top:16px}.vtrans p{line-height:1.5;margin:6px 0}
+.vpeek{font-size:12.5px;line-height:1.45;margin-top:6px}.vpeek ol{padding-left:18px;margin:4px 0}.vpeek p{margin:0}
+.vstat{font-size:12px;margin-top:3px}
+.vthink{font-family:var(--mono);font-size:12px;color:var(--muted)}
+details summary{cursor:pointer}
+.tabs button{font-size:12.5px}
+@media (max-width:880px){
+  .vprep{grid-template-columns:1fr} .vscen{position:static}
+  #vDisc{overflow:auto;display:flex;flex-direction:column;justify-content:flex-end}
+  .vnotes{position:static;width:auto;max-height:28vh;margin:8px 8px 0}
+  .vbottom{position:static;margin:8px}
+  #app.focus #stage{height:100vh}
+}
+@media (max-width:880px){
+  #app{grid-template-columns:1fr;grid-template-rows:auto;height:auto;min-height:100vh}
+  #stage{order:1;height:58vh}
+  aside{order:2;border-right:0;border-top:1px solid var(--line);min-height:42vh}
+  .panel{overflow:visible}
+  #hudErgo{display:none}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="app">
+<aside>
+  <div class="brand"><div><h1>Skills Demo Simulator</h1><span>Physio practical · plinth practice</span></div><span class="sync" id="sync"></span></div>
+  <nav class="tabs" id="tabs">
+    <button data-t="assess" class="on">Assess</button>
+    <button data-t="scene">Scene</button>
+    <button data-t="drill">Drill</button>
+    <button data-t="exam">Exam</button>
+    <button data-t="viva">Viva</button>
+  </nav>
+
+  <!-- ============ ASSESS ============ -->
+  <section class="panel on" id="tab-assess">
+    <div class="card">
+      <h3>Technique</h3>
+      <div class="seg" id="modeSeg">
+        <button data-v="arom" class="on">AROM</button><button data-v="prom">PROM</button><button data-v="mmt">MMT</button><button data-v="length">Muscle length</button>
+      </div>
+      <div id="moveWrap"><div class="lbl" style="margin-top:12px">Movement</div><select id="moveSel"></select></div>
+      <div id="lenWrap" hidden><div class="lbl" style="margin-top:12px">Muscle length test</div><select id="lenSel"></select></div>
+      <div class="lbl" style="margin-top:12px">Side</div>
+      <div class="seg" id="sideSeg"><button data-v="L">Left</button><button data-v="R" class="on">Right</button></div>
+      <p class="meta" id="testMeta"></p>
+    </div>
+
+    <div class="card">
+      <div class="row spread" style="margin-top:0"><div class="lbl" id="angleLbl" style="margin:0">Joint angle</div><div class="val" id="angleVal">0°</div></div>
+      <input type="range" id="angle" min="0" max="180" step="1" value="90">
+      <div class="rangeNote"><span id="rnMin">0°</span><span id="rnNorm"></span><span id="rnMax">180°</span></div>
+      <div class="row">
+        <button class="btn primary" id="playBtn">▶ Perform movement</button>
+        <label class="note" style="margin:0;display:flex;align-items:center;gap:6px;flex:1">Speed <input type="range" id="speed" min="1" max="10" value="5" style="flex:1"></label>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="gonioChk" checked> Show goniometer</label>
+        <button class="btn small ghost" id="resetTestBtn" style="margin-left:auto">Reset position</button>
+        <button class="btn small ghost" id="focusBtn">Focus joint</button>
+      </div>
+    </div>
+
+    <div class="card" id="promCard" hidden>
+      <h3>Visual estimate (no goniometer)</h3>
+      <div class="row" style="margin-top:0;flex-wrap:nowrap">
+        <input type="number" id="estIn" placeholder="Your estimate (°)" inputmode="numeric">
+        <button class="btn primary" id="estBtn">Check</button>
+      </div>
+      <div id="estOut"></div>
+      <div class="lbl" style="margin-top:12px">End-feel you'd report</div>
+      <div class="chips" id="endFeel"></div>
+      <p class="note" id="endFeelNote"></p>
+    </div>
+
+    <div class="card" id="mmtCard" hidden>
+      <h3>Manual muscle test · Oxford scale</h3>
+      <div class="chips" id="gradeChips"></div>
+      <p class="note" id="gradeNote">Pick the grade you'd award.</p>
+      <div class="row">
+        <button class="btn" id="resistBtn">Apply resistance</button>
+        <span class="note" style="margin:0">Orange arrow = your resistance</span>
+      </div>
+      <p class="note" id="mmtNote"></p>
+    </div>
+
+    <div class="card" id="lenCard" hidden>
+      <h3>Muscle length</h3>
+      <p class="note" id="lenRef" style="margin-top:0"></p>
+      <div class="lbl">Your finding</div>
+      <div class="chips" id="lenFind"></div>
+    </div>
+  </section>
+
+  <!-- ============ SCENE ============ -->
+  <section class="panel" id="tab-scene">
+    <div class="card">
+      <h3>Plinth & people</h3>
+      <div class="row spread" style="margin-top:0"><div class="lbl" style="margin:0">Plinth height</div><div class="val" id="plinthVal"></div></div>
+      <input type="range" id="plinthH" min="45" max="100" step="1" value="70">
+      <div class="grid2" style="margin-top:8px">
+        <div><div class="lbl">Patient height</div><select id="ptH"></select></div>
+        <div><div class="lbl">Your height (physio)</div><select id="phH"></select></div>
+      </div>
+      <div class="lbl">Patient position</div>
+      <select id="postureSel">
+        <option value="">Auto (from the test)</option>
+        <option value="supine">Supine</option><option value="prone">Prone</option>
+        <option value="sideL">Side-lying on left side</option><option value="sideR">Side-lying on right side</option>
+        <option value="sitting">High sitting (edge of plinth)</option><option value="standing">Standing</option>
+        <option value="supineEnd">Supine at end of plinth (Thomas)</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h3>Physio · manual handling</h3>
+      <div class="grid2">
+        <div><div class="lbl">Stance</div><select id="stanceSel"><option value="auto">Auto</option><option value="neutral">Upright</option><option value="walk">Walk stance</option><option value="squat">Wide base, knees bent</option><option value="kneel">Kneeling</option></select></div>
+        <div><div class="lbl">Stand at</div><select id="sideSel"><option value="auto">Auto</option><option value="near">Near side of plinth</option><option value="far">Far side of plinth</option><option value="head">Head end</option><option value="foot">Foot end</option></select></div>
+      </div>
+      <div class="lbl">Hands</div>
+      <select id="handsSel"><option value="auto">Auto (by technique)</option><option value="holds">On the patient (stabilise + move)</option><option value="gonio">Holding goniometer</option><option value="custom">Custom hand placement</option><option value="rest">Hands off</option></select>
+      <div id="customHands" hidden>
+        <div class="grid2">
+          <div><div class="lbl">Left hand on</div><select id="cLseg"></select><input type="range" id="cLt" min="0" max="100" value="80"></div>
+          <div><div class="lbl">Right hand on</div><select id="cRseg"></select><input type="range" id="cRt" min="0" max="100" value="40"></div>
+        </div>
+        <p class="note">Sliders move each hand along the segment (proximal → distal).</p>
+      </div>
+      <div class="lbl">Move along plinth</div><input type="range" id="alongR" min="-60" max="60" value="0">
+      <div class="lbl">Distance from plinth</div><input type="range" id="outR" min="-8" max="40" value="0">
+      <div class="row"><label class="check"><input type="checkbox" id="ghostChk"> Ghost the physio (see through)</label></div>
+    </div>
+
+    <div class="card">
+      <h3>Patient pose editor</h3>
+      <select id="poseJoint"></select>
+      <div id="poseSliders"></div>
+      <div class="row"><button class="btn small" id="clearEdits">Clear pose edits</button><span class="note" style="margin:0">Edits reset when you change test.</span></div>
+    </div>
+  </section>
+
+  <!-- ============ DRILL ============ -->
+  <section class="panel" id="tab-drill">
+    <div class="card">
+      <h3>Rapid angle estimation</h3>
+      <p class="note" style="margin-top:0">A random joint is placed at a random angle. Eyeball it, type your estimate, hit Enter. Enter again for the next one.</p>
+      <div class="lbl">Regions</div>
+      <div class="chips" id="drillRegions"></div>
+      <div class="lbl">Viewing angle</div>
+      <div class="seg" id="drillView"><button data-v="ideal" class="on">Square-on</button><button data-v="random">Awkward angles</button><button data-v="free">Keep my camera</button></div>
+      <div class="row"><button class="btn primary" id="drillStart">Start drill</button><button class="btn" id="drillStop" hidden>Stop</button></div>
+    </div>
+    <div class="card">
+      <h3>This session</h3>
+      <div class="grid2">
+        <div class="stat"><b id="dsN">0</b><span>Estimates</span></div>
+        <div class="stat"><b id="dsErr">–</b><span>Average error</span></div>
+        <div class="stat"><b id="ds5">–</b><span>Within ±5°</span></div>
+        <div class="stat"><b id="ds10">–</b><span>Within ±10°</span></div>
+        <div class="stat"><b id="dsStreak">0</b><span>Streak (±10°)</span></div>
+        <div class="stat"><b id="dsBest">0</b><span>Best streak</span></div>
+      </div>
+      <div class="list" id="drillLog"></div>
+    </div>
+  </section>
+
+  <!-- ============ EXAM ============ -->
+  <section class="panel" id="tab-exam">
+    <div class="card">
+      <h3>Import</h3>
+      <div class="seg" id="impTarget"><button data-v="tasks" class="on">Exam tasks</button><button data-v="criteria">Marking criteria</button></div>
+      <div class="row">
+        <label class="btn filebtn">Upload file<input type="file" id="impFile" accept=".txt,.md,.csv,.json,.pdf,.docx,text/plain"></label>
+        <span class="note" style="margin:0">.pdf .docx .txt .md .csv .json</span>
+      </div>
+      <div class="lbl">…or paste text (one item per line; headings become sections)</div>
+      <textarea id="impText" placeholder="e.g.&#10;Shoulder&#10;- AROM right shoulder flexion with goniometer&#10;- MMT right deltoid&#10;&#10;Criteria lines can end in (2 marks)"></textarea>
+      <div class="row">
+        <button class="btn primary" id="impBtn">Add items</button>
+        <label class="check"><input type="checkbox" id="impReplace"> Replace existing</label>
+      </div>
+      <div id="impOut"></div>
+    </div>
+
+    <div class="card">
+      <div class="row spread" style="margin-top:0"><h3 style="margin:0">Exam tasks</h3><button class="btn small ghost danger" id="clearTasks">Clear</button></div>
+      <p class="note" style="margin-top:6px">Click ▶ to load a task into the 3D scene. ⦿ saves the current scene (position, angle, hands, camera) to that task.</p>
+      <div class="list" id="taskList"></div>
+    </div>
+
+    <div class="card">
+      <div class="row spread" style="margin-top:0"><h3 style="margin:0">Marking criteria</h3><button class="btn small ghost danger" id="clearCrit">Clear</button></div>
+      <div class="row spread">
+        <div><div class="score" id="scoreVal">0 / 0</div><div class="note" style="margin:0" id="scorePct"></div></div>
+        <div style="text-align:right"><div class="timer" id="timerVal">00:00</div>
+          <div class="row" style="margin-top:4px;justify-content:flex-end"><input type="number" id="limitMin" placeholder="limit (min)" style="width:96px;padding:4px 6px;font-size:12px"></div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="runBtn">Start practice run</button>
+        <button class="btn" id="resetRun">Reset</button>
+        <button class="btn ghost" id="copyRun">Copy results</button>
+      </div>
+      <div class="list" id="critList"></div>
+    </div>
+  </section>
+  <!-- ============ VIVA ============ -->
+  <section class="panel" id="tab-viva">
+    <div class="card">
+      <h3>PS101 viva simulator</h3>
+      <p class="note" style="margin-top:0">Part A: read the patient scenario and make dot-point notes on 10 questions. Part B: sit across from the assessor and talk it through. They ask about each question and probe for clarity, accuracy, depth and breadth. Feedback at the end uses the traffic-light rubric.</p>
+      <div class="grid2">
+        <div><div class="lbl">Part A, preparation (min)</div><input type="number" id="vMinA" min="1" max="60" value="15"></div>
+        <div><div class="lbl">Part B, discussion (min)</div><input type="number" id="vMinB" min="1" max="60" value="15"></div>
+      </div>
+      <div class="row"><label class="check"><input type="checkbox" id="vVoice" checked> Assessor speaks aloud</label></div>
+      <p class="note" id="vCaps"></p>
+    </div>
+    <div class="card">
+      <h3>Conditions to work on</h3>
+      <input type="text" id="vCondName" placeholder="e.g. COPD, type 2 diabetes, knee OA">
+      <details style="margin-top:8px"><summary class="note" style="margin:0">Attach your lecture notes for it (optional)</summary>
+        <textarea id="vCondNotes" style="margin-top:6px" placeholder="Key features, risk factors, management principles… Used when writing cases and checking accuracy."></textarea>
+      </details>
+      <div class="row"><button class="btn primary" id="vCondAdd">Add condition</button></div>
+      <div class="list" id="vCondList"></div>
+    </div>
+    <div class="card">
+      <h3>Cases</h3>
+      <div class="list" id="vCaseList"></div>
+      <details style="margin-top:10px"><summary class="note" style="margin:0"><b>Paste your own case</b> (scenario, then numbered questions)</summary>
+        <input type="text" id="vOwnTitle" style="margin-top:8px" placeholder="Title, e.g. Knee OA practice 1">
+        <textarea id="vOwnText" style="margin-top:6px" placeholder="You work in private practice and have received a referral…&#10;&#10;1. First question…&#10;2. Second question…"></textarea>
+        <div class="row"><button class="btn" id="vOwnAdd">Add case</button></div>
+        <div id="vOwnOut"></div>
+      </details>
+    </div>
+    <div class="card"><h3>Past attempts</h3><div class="list" id="vAttList"></div></div>
+  </section>
+</aside>
+
+<main id="stage">
+  <canvas id="cv"></canvas>
+  <div class="hud" id="hudInfo"><div class="hudcard" id="hudInfoCard"></div></div>
+  <div class="hud" id="views">
+    <button data-view="front">Front</button><button data-view="back">Back</button><button data-view="head">Head end</button><button data-view="foot">Foot end</button><button data-view="top">Top</button><button data-view="focus">Joint</button>
+  </div>
+  <div class="hud" id="hudErgo"><div class="hudcard" id="hudErgoCard"></div></div>
+  <div class="hud" id="hudTimer" hidden><div class="hudcard"><span class="timer" id="hudTimerVal">00:00</span></div></div>
+  <div class="glabel" id="gonioLabel" hidden></div>
+  <div class="hud" id="drillBox" hidden><div class="hudcard">
+    <div class="q" id="drillQ"></div>
+    <div class="row"><input type="number" id="drillIn" placeholder="°" inputmode="numeric"><button class="btn primary" id="drillGo">Check</button></div>
+    <div class="r" id="drillR"></div>
+  </div></div>
+  <div id="vivaLayer" hidden>
+    <div class="vbar">
+      <div><span class="vtag" id="vPhaseTag">PART A</span><b id="vTitle">Preparation</b><span class="vsub" id="vCase"></span></div>
+      <div class="vtimer" id="vTimer">15:00</div>
+      <div class="vbtns"><button class="btn small" id="vSkip">I’m ready, start Part B</button><button class="btn small ghost" id="vExit">Exit viva</button></div>
+    </div>
+    <div id="vPrep" class="vprep">
+      <div class="vscen"><h4>Patient scenario</h4><p id="vScenario"></p><p class="note">Your notes aren’t assessed, so dot points are fine. You keep them for Part B.</p></div>
+      <div class="vqs" id="vQs"></div>
+    </div>
+    <div id="vDisc" hidden>
+      <div class="vnotes" id="vNotesPanel"><div class="row spread" style="margin:0"><b style="font-size:13px">My notes</b><button class="iconbtn" id="vNotesToggle">Hide</button></div><div id="vNotesList"></div></div>
+      <div class="vbottom">
+        <div class="vexam"><div class="row spread" style="margin:0"><div class="vwho">Assessor<span id="vExState"></span></div><button class="iconbtn" id="vReplay">Replay</button></div><div class="vsay" id="vSay"></div></div>
+        <div class="vans">
+          <textarea id="vAns" placeholder="Speak with the mic, or type. Enter sends your answer; Shift+Enter for a new line."></textarea>
+          <div class="vpartial" id="vPartial"></div>
+          <div class="row" style="margin-top:6px">
+            <button class="btn primary" id="vMic">Speak</button>
+            <button class="btn" id="vSend">Send answer</button>
+            <span class="note" id="vQPos" style="margin:0 0 0 auto"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="vFeed" class="vfeed" hidden></div>
+  </div>
+  <div id="loading">Loading 3D engine…</div>
+</main>
+</div>
+
+<script>
+setTimeout(function(){ if(!window.__simReady){ var l=document.getElementById('loading'); if(l) l.textContent='The 3D engine could not load. Check your connection and reload the page.'; } }, 20000);
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const V = THREE.Vector3, Q = THREE.Quaternion;
+const DEG = Math.PI / 180;
+const AX = new V(1,0,0), AY = new V(0,1,0), AZ = new V(0,0,1), DOWN = new V(0,-1,0);
+const qa = (axis, deg) => new Q().setFromAxisAngle(axis, deg * DEG);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+
+/* =====================================================================
+   MOVEMENT LIBRARY  (S = tested side, O = other side)
+   comp: flex | abd | rot   dir: sign applied to slider value
+   ===================================================================== */
+const H = (stab, move) => ({ stab, move });
+const WRIST_BASE = { shoulderS:{flex:0, abd:6}, elbowS:{flex:90, rot:80} };
+const MOVES = [
+  {id:'sh-flex', region:'Shoulder', label:'Shoulder flexion', joint:'shoulderS', comp:'flex', dir:1, max:180, posture:'supine', hold:H(['upperArmS',.04],['forearmS',.85]), measure:{seg:'upperArmS', stat:'zero'}, mmt:90, mmtPosture:'sitting', endFeel:'Firm'},
+  {id:'sh-ext', region:'Shoulder', label:'Shoulder extension', joint:'shoulderS', comp:'flex', dir:-1, max:60, posture:'prone', hold:H(['thorax',.95],['forearmS',.8]), measure:{seg:'upperArmS', stat:'zero'}, mmt:20, endFeel:'Firm'},
+  {id:'sh-abd', region:'Shoulder', label:'Shoulder abduction', joint:'shoulderS', comp:'abd', dir:1, max:180, posture:'supine', hold:H(['upperArmS',.04],['forearmS',.8]), measure:{seg:'upperArmS', stat:'zero'}, mmt:90, mmtPosture:'sitting', endFeel:'Firm'},
+  {id:'sh-ir', region:'Shoulder', label:'Shoulder internal rotation', joint:'shoulderS', comp:'rot', dir:1, max:70, posture:'supine', base:{shoulderS:{abd:90}, elbowS:{flex:90, rot:0}}, hold:H(['upperArmS',.85],['forearmS',.85]), measure:{seg:'forearmS', pivot:'seg', stat:'zero'}, mmt:0, endFeel:'Firm'},
+  {id:'sh-er', region:'Shoulder', label:'Shoulder external rotation', joint:'shoulderS', comp:'rot', dir:-1, max:90, posture:'supine', base:{shoulderS:{abd:90}, elbowS:{flex:90, rot:0}}, hold:H(['upperArmS',.85],['forearmS',.85]), measure:{seg:'forearmS', pivot:'seg', stat:'zero'}, mmt:0, endFeel:'Firm'},
+
+  {id:'el-flex', region:'Elbow & forearm', label:'Elbow flexion', joint:'elbowS', comp:'flex', dir:1, max:150, posture:'supine', base:{shoulderS:{abd:10}, elbowS:{rot:-90}}, hold:H(['upperArmS',.8],['forearmS',.85]), measure:{seg:'forearmS', stat:'prox'}, mmt:90, mmtPosture:'sitting', mmtBase:{shoulderS:{flex:0,abd:4}}, endFeel:'Soft'},
+  {id:'el-ext', region:'Elbow & forearm', label:'Elbow extension (from flexion)', slider:'Elbow flexion angle', joint:'elbowS', comp:'flex', dir:1, motion:-1, max:150, start:90, posture:'supine', base:{shoulderS:{abd:10}, elbowS:{rot:-90}}, hold:H(['upperArmS',.8],['forearmS',.85]), measure:{seg:'forearmS', stat:'prox'}, mmt:90, mmtPosture:'prone', mmtBase:{shoulderS:{abd:90}, elbowS:{rot:0}}, endFeel:'Hard'},
+  {id:'fa-pron', region:'Elbow & forearm', label:'Forearm pronation', joint:'elbowS', comp:'rot', dir:1, max:80, posture:'sitting', base:{shoulderS:{flex:0, abd:4}, elbowS:{flex:90}}, hold:H(['upperArmS',.85],['forearmS',.92]), measure:{seg:'handS', vec:[1,0,0], pivot:'seg', stat:'zero'}, mmt:40, endFeel:'Hard / firm'},
+  {id:'fa-sup', region:'Elbow & forearm', label:'Forearm supination', joint:'elbowS', comp:'rot', dir:-1, max:80, posture:'sitting', base:{shoulderS:{flex:0, abd:4}, elbowS:{flex:90}}, hold:H(['upperArmS',.85],['forearmS',.92]), measure:{seg:'handS', vec:[1,0,0], pivot:'seg', stat:'zero'}, mmt:40, endFeel:'Firm'},
+
+  {id:'wr-flex', region:'Wrist', label:'Wrist flexion', joint:'wristS', comp:'flex', dir:1, max:80, posture:'sitting', base:WRIST_BASE, hold:H(['forearmS',.75],['handS',.55]), measure:{seg:'handS', stat:'prox'}, mmt:30, endFeel:'Firm'},
+  {id:'wr-ext', region:'Wrist', label:'Wrist extension', joint:'wristS', comp:'flex', dir:-1, max:70, posture:'sitting', base:WRIST_BASE, hold:H(['forearmS',.75],['handS',.55]), measure:{seg:'handS', stat:'prox'}, mmt:30, endFeel:'Firm'},
+  {id:'wr-rd', region:'Wrist', label:'Wrist radial deviation', joint:'wristS', comp:'abd', dir:1, max:20, posture:'sitting', base:WRIST_BASE, hold:H(['forearmS',.75],['handS',.55]), measure:{seg:'handS', stat:'prox'}, mmt:10, endFeel:'Firm / hard'},
+  {id:'wr-ud', region:'Wrist', label:'Wrist ulnar deviation', joint:'wristS', comp:'abd', dir:-1, max:30, posture:'sitting', base:WRIST_BASE, hold:H(['forearmS',.75],['handS',.55]), measure:{seg:'handS', stat:'prox'}, mmt:15, endFeel:'Firm'},
+
+  {id:'hip-flex', region:'Hip', label:'Hip flexion', joint:'hipS', comp:'flex', dir:1, max:120, posture:'supine', couple:[{j:'kneeS', c:'flex', k:1, max:125}], hold:H(['pelvis',.5],['shankS',.12]), measure:{seg:'thighS', stat:'prox'}, mmt:105, mmtPosture:'sitting', endFeel:'Soft (knee bent)'},
+  {id:'hip-ext', region:'Hip', label:'Hip extension', joint:'hipS', comp:'flex', dir:-1, max:30, posture:'prone', hold:H(['pelvis',.5],['thighS',.88]), measure:{seg:'thighS', stat:'prox'}, mmt:10, endFeel:'Firm'},
+  {id:'hip-abd', region:'Hip', label:'Hip abduction', joint:'hipS', comp:'abd', dir:1, max:45, posture:'supine', hold:H(['pelvis',.5],['shankS',.3]), measure:{seg:'thighS', stat:'prox'}, mmt:25, mmtPosture:'sideO', mmtBase:{hipO:{flex:35}, kneeO:{flex:60}}, endFeel:'Firm'},
+  {id:'hip-add', region:'Hip', label:'Hip adduction', joint:'hipS', comp:'abd', dir:-1, max:30, posture:'supine', base:{hipO:{abd:30}}, hold:H(['pelvis',.5],['shankS',.3]), measure:{seg:'thighS', stat:'prox'}, mmt:10, endFeel:'Firm'},
+  {id:'hip-ir', region:'Hip', label:'Hip internal rotation', joint:'hipS', comp:'rot', dir:1, max:45, posture:'sitting', hold:H(['thighS',.85],['shankS',.85]), measure:{seg:'shankS', pivot:'seg', stat:'zero'}, mmt:15, endFeel:'Firm'},
+  {id:'hip-er', region:'Hip', label:'Hip external rotation', joint:'hipS', comp:'rot', dir:-1, max:45, posture:'sitting', hold:H(['thighS',.85],['shankS',.85]), measure:{seg:'shankS', pivot:'seg', stat:'zero'}, mmt:15, endFeel:'Firm'},
+
+  {id:'kn-flex', region:'Knee', label:'Knee flexion', joint:'kneeS', comp:'flex', dir:1, max:135, posture:'supine', couple:[{j:'hipS', c:'flex', k:.75, max:110}], hold:H(['thighS',.55],['shankS',.85]), measure:{seg:'shankS', stat:'prox'}, mmt:60, mmtPosture:'prone', endFeel:'Soft'},
+  {id:'kn-ext', region:'Knee', label:'Knee extension (from flexion)', slider:'Knee flexion angle', joint:'kneeS', comp:'flex', dir:1, motion:-1, max:135, start:90, posture:'sitting', hold:H(['thighS',.75],['shankS',.85]), measure:{seg:'shankS', stat:'prox'}, mmt:45, endFeel:'Firm'},
+
+  {id:'an-df', region:'Ankle & foot', label:'Ankle dorsiflexion', joint:'ankleS', comp:'flex', dir:1, max:20, posture:'sitting', hold:H(['shankS',.75],['footS',.75]), measure:{seg:'footS', vec:[0,0,1], stat:'prox'}, mmt:10, endFeel:'Firm'},
+  {id:'an-pf', region:'Ankle & foot', label:'Ankle plantarflexion', joint:'ankleS', comp:'flex', dir:-1, max:50, posture:'sitting', hold:H(['shankS',.75],['footS',.75]), measure:{seg:'footS', vec:[0,0,1], stat:'prox'}, mmt:20, endFeel:'Firm / hard'},
+  {id:'an-inv', region:'Ankle & foot', label:'Foot inversion', joint:'ankleS', comp:'abd', dir:1, max:35, posture:'sitting', hold:H(['shankS',.85],['footS',.7]), measure:{seg:'footS', vec:[0,-1,0], stat:'zero'}, mmt:15, endFeel:'Firm'},
+  {id:'an-ev', region:'Ankle & foot', label:'Foot eversion', joint:'ankleS', comp:'abd', dir:-1, max:15, posture:'sitting', hold:H(['shankS',.85],['footS',.7]), measure:{seg:'footS', vec:[0,-1,0], stat:'zero'}, mmt:8, endFeel:'Firm / hard'},
+
+  {id:'cx-flex', region:'Cervical spine', label:'Cervical flexion', sided:false, joint:'neck', comp:'flex', dir:1, max:45, posture:'sitting', hold:H(['thorax',.95],['head',.8]), measure:{seg:'head', pivot:'seg', pivotT:.5, stat:'zero'}, mmt:20, endFeel:'Firm'},
+  {id:'cx-ext', region:'Cervical spine', label:'Cervical extension', sided:false, joint:'neck', comp:'flex', dir:-1, max:45, posture:'sitting', hold:H(['thorax',.95],['head',.8]), measure:{seg:'head', pivot:'seg', pivotT:.5, stat:'zero'}, mmt:20, endFeel:'Firm / hard'},
+  {id:'cx-lat', region:'Cervical spine', label:'Cervical lateral flexion', sideSign:true, joint:'neck', comp:'abd', dir:1, max:45, posture:'sitting', hold:H(['thorax',.95],['head',.8]), measure:{seg:'head', pivot:'seg', pivotT:.5, stat:'zero'}, mmt:20, endFeel:'Firm'},
+  {id:'cx-rot', region:'Cervical spine', label:'Cervical rotation', sideSign:true, joint:'neck', comp:'rot', dir:1, max:70, posture:'sitting', hold:H(['thorax',.95],['head',.8]), measure:{seg:'head', vec:[0,0,1], pivot:'seg', pivotT:1, stat:'zero'}, mmt:30, endFeel:'Firm'},
+
+  {id:'tr-flex', region:'Trunk', label:'Trunk flexion', sided:false, joint:'trunk', comp:'flex', dir:1, max:80, posture:'standing', hold:H(['pelvis',.5],['thorax',.9]), noGonio:true, mmt:20, endFeel:'Firm'},
+  {id:'tr-ext', region:'Trunk', label:'Trunk extension', sided:false, joint:'trunk', comp:'flex', dir:-1, max:25, posture:'standing', hold:H(['pelvis',.5],['thorax',.9]), noGonio:true, mmt:10, endFeel:'Hard / firm'},
+  {id:'tr-lat', region:'Trunk', label:'Trunk lateral flexion', sideSign:true, joint:'trunk', comp:'abd', dir:1, max:35, posture:'standing', hold:H(['pelvis',.5],['thorax',.9]), noGonio:true, mmt:15, endFeel:'Firm'},
+  {id:'tr-rot', region:'Trunk', label:'Trunk rotation', sideSign:true, joint:'trunk', comp:'rot', dir:1, max:45, posture:'sitting', hold:H(['pelvis',.5],['thorax',.9]), noGonio:true, mmt:20, endFeel:'Firm'},
+];
+
+const THOMAS_BASE = {hipO:{flex:120}, kneeO:{flex:135}, shoulderL:{flex:62}, shoulderR:{flex:62}, elbowL:{flex:105, rot:0}, elbowR:{flex:105, rot:0}, ankleS:{flex:-10}};
+const LEN = [
+  {id:'len-slr', muscle:'Hamstrings', label:'Hamstrings — passive straight leg raise', joint:'hipS', comp:'flex', dir:1, min:0, max:110, start:75, posture:'supine', base:{kneeS:{flex:0}, ankleS:{flex:0}}, hold:H(['thighS',.92],['shankS',.93]), measure:{seg:'thighS', stat:'prox'}, reading:'Hip flexion', ref:'Typical ≈ 70–90° hip flexion with the knee straight and the other leg flat.'},
+  {id:'len-9090', muscle:'Hamstrings', label:'Hamstrings — 90/90 knee extension', joint:'kneeS', comp:'flex', dir:1, motion:-1, min:0, max:90, start:25, posture:'supine', base:{hipS:{flex:90}}, hold:H(['thighS',.7],['shankS',.9]), measure:{seg:'shankS', stat:'prox'}, reading:'Knee flexion remaining', ref:'Hip held at 90°. Typical: knee extends to within ≈ 20° of straight (popliteal angle).'},
+  {id:'len-thomas', muscle:'Hip flexors', label:'Hip flexors — modified Thomas test (hip angle)', joint:'hipS', comp:'flex', dir:1, min:-20, max:35, start:-10, posture:'supineEnd', base:Object.assign({kneeS:{flex:80}}, THOMAS_BASE), hold:H(['shankO',.12],['thighS',.88]), measure:{seg:'thighS', stat:'prox'}, physioAt:'side', reading:'Hip flexion (+) / extension (−)', ref:'Other knee hugged to chest. Typical: test thigh rests at or below horizontal (≈ 0–15° extension). A positive reading means the thigh stays raised.'},
+  {id:'len-thomas-rf', muscle:'Rectus femoris', label:'Rectus femoris — Thomas test (knee angle)', joint:'kneeS', comp:'flex', dir:1, min:20, max:110, start:80, posture:'supineEnd', base:Object.assign({hipS:{flex:-10}}, THOMAS_BASE), hold:H(['thighS',.85],['shankS',.85]), measure:{seg:'shankS', stat:'prox'}, physioAt:'side', reading:'Knee flexion', ref:'Typical: knee hangs at ≈ 80–90° flexion with the thigh on the plinth. Less flexion suggests a short rectus femoris.'},
+  {id:'len-pkb', muscle:'Rectus femoris', label:'Rectus femoris — prone knee bend', joint:'kneeS', comp:'flex', dir:1, min:0, max:150, start:120, posture:'prone', hold:H(['pelvis',.3],['shankS',.88]), measure:{seg:'shankS', stat:'prox'}, reading:'Knee flexion', ref:'Typical: heel approaches the buttock without the pelvis lifting or hip flexing.'},
+  {id:'len-gastroc', muscle:'Gastrocnemius', label:'Gastrocnemius (knee extended)', joint:'ankleS', comp:'flex', dir:1, min:-25, max:30, start:10, posture:'supine', base:{kneeS:{flex:0}}, hold:H(['shankS',.55],['footS',.75]), measure:{seg:'footS', vec:[0,0,1], stat:'prox'}, reading:'Dorsiflexion', ref:'Typical ≈ 10–20° dorsiflexion with the knee straight.'},
+  {id:'len-soleus', muscle:'Soleus', label:'Soleus (knee flexed 90°)', joint:'ankleS', comp:'flex', dir:1, min:-25, max:35, start:20, posture:'prone', base:{kneeS:{flex:90}}, hold:H(['shankS',.55],['footS',.75]), measure:{seg:'footS', vec:[0,0,1], stat:'prox'}, reading:'Dorsiflexion', ref:'Knee bent takes gastrocnemius off. Expect more dorsiflexion than the knee-straight test (≈ 20°+).'},
+  {id:'len-ober', muscle:'ITB / TFL', label:'ITB / TFL — Ober test', joint:'hipS', comp:'abd', dir:-1, min:-25, max:25, start:5, posture:'sideO', base:{hipS:{flex:-10}, kneeS:{flex:90}, hipO:{flex:40}, kneeO:{flex:60}}, hold:H(['pelvis',.6],['thighS',.92]), measure:{seg:'thighS', stat:'prox'}, physioAt:'back', reading:'Hip adduction (+) / abduction (−)', ref:'Lying on the other side, test hip extended. Typical: thigh drops to horizontal or below (positive = adducted). Staying abducted suggests ITB/TFL tightness.'},
+  {id:'len-add', muscle:'Hip adductors', label:'Hip adductors', joint:'hipS', comp:'abd', dir:1, min:0, max:55, start:40, posture:'supine', hold:H(['pelvis',.5],['shankS',.3]), measure:{seg:'thighS', stat:'prox'}, reading:'Hip abduction', ref:'Typical ≈ 40–45° hip abduction before the pelvis moves.'},
+  {id:'len-lat', muscle:'Latissimus dorsi', label:'Latissimus dorsi (hook lying)', joint:'shoulderS', comp:'flex', dir:1, mirror:true, min:90, max:185, start:165, posture:'supine', base:{hipL:{flex:45}, hipR:{flex:45}, kneeL:{flex:95}, kneeR:{flex:95}, ankleL:{flex:5}, ankleR:{flex:5}}, hold:H(['thorax',.45],['upperArmS',.9]), measure:{seg:'upperArmS', stat:'zero'}, reading:'Shoulder flexion', ref:'Typical: arms reach the plinth overhead (≈ 180°) while the lower back stays flat.'},
+];
+
+const OXFORD = [
+  ['0','No contraction'], ['1','Flicker or trace of contraction'], ['2','Full range with gravity eliminated'],
+  ['3','Full range against gravity'], ['4','Full range against gravity + moderate resistance'], ['5','Normal power against full resistance'],
+];
+const END_FEELS = ['Soft','Firm','Hard','Empty','Springy block'];
+
+/* =====================================================================
+   JOINT KINEMATICS
+   ===================================================================== */
+const KIND = { lumbar:['spine',0], thorax:['spine',0], neck:['spine',0] };
+for (const s of ['L','R']) { const g = s==='L'?1:-1; for (const k of ['shoulder','elbow','wrist','hip','knee','ankle']) KIND[k+s] = [k,g]; }
+const JOINTS = Object.keys(KIND);
+function signs(kind, s){
+  switch(kind){
+    case 'shoulder': case 'hip': return {flex:-1, abd:s, rot:-s};
+    case 'elbow': return {flex:-1, abd:0, rot:-s};
+    case 'wrist': return {flex:-1, abd:s, rot:0};
+    case 'knee': return {flex:1, abd:0, rot:0};
+    case 'ankle': return {flex:-1, abd:-s, rot:0};
+    default: return {flex:1, abd:1, rot:-1};
+  }
+}
+function jointQuat(name, a){
+  const [kind, s] = KIND[name]; const f = signs(kind, s);
+  const q = qa(AX, f.flex*a.flex);
+  if (f.abd) q.multiply(qa(AZ, f.abd*a.abd));
+  if (kind === 'elbow') q.multiply(qa(AY, -s*(a.rot+90)));
+  else if (f.rot) q.multiply(qa(AY, f.rot*a.rot));
+  return q;
+}
+const zeroPose = () => { const P = {}; for (const j of JOINTS) P[j] = {flex:0, abd:0, rot:0}; return P; };
+function mergePose(P, part){ if (!part) return P; for (const j in part) { if (P[j]) Object.assign(P[j], part[j]); } return P; }
+
+const SEGS = {
+  pelvis:{j:'pelvis', dir:[0,1,0], len:.10, r:.13, name:'Pelvis'},
+  lumbar:{j:'lumbar', dir:[0,1,0], len:.18, r:.12, name:'Lumbar / abdomen'},
+  thorax:{j:'thorax', dir:[0,1,0], len:.29, r:.12, name:'Thorax / shoulder girdle'},
+  head:{j:'neck', dir:[0,1,0], len:.24, r:.10, name:'Head'},
+  upperArm:{j:'shoulder', dir:[0,-1,0], len:.29, r:.048, name:'Upper arm'},
+  forearm:{j:'elbow', dir:[0,-1,0], len:.25, r:.036, name:'Forearm'},
+  hand:{j:'wrist', dir:[0,-1,0], len:.17, r:.022, name:'Hand'},
+  thigh:{j:'hip', dir:[0,-1,0], len:.43, r:.072, name:'Thigh'},
+  shank:{j:'knee', dir:[0,-1,0], len:.43, r:.048, name:'Lower leg'},
+  foot:{j:'ankle', dir:[0,-.25,.97], len:.20, r:.035, name:'Foot'},
+};
+function segInfo(name){
+  const m = name.match(/^(upperArm|forearm|hand|thigh|shank|foot)([LR])$/);
+  if (m) { const b = SEGS[m[1]]; return {...b, j: b.j + m[2], side:m[2], key:name}; }
+  return {...SEGS[name], key:name};
+}
+const SEG_CHOICES = ['pelvis','lumbar','thorax','head', ...['L','R'].flatMap(s=>['upperArm','forearm','hand','thigh','shank','foot'].map(x=>x+s))];
+const segLabel = n => { const i = segInfo(n); return i.side ? `${i.side==='L'?'Left':'Right'} ${i.name.toLowerCase()}` : i.name; };
+
+/* =====================================================================
+   SCENE
+   ===================================================================== */
+const canvas = $('#cv');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#ece8e1');
+scene.fog = new THREE.Fog('#ece8e1', 7, 14);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 50);
+camera.position.set(1.4, 1.75, 3.0);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 0.8, 0);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 0.4; controls.maxDistance = 8;
+
+scene.add(new THREE.HemisphereLight('#ffffff', '#cbbfae', 0.95));
+const key = new THREE.DirectionalLight('#fff6ea', 1.7);
+key.position.set(2.2, 4.6, 3.2); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+Object.assign(key.shadow.camera, {left:-2.6, right:2.6, top:2.6, bottom:-2.6, near:0.5, far:12}); key.shadow.camera.updateProjectionMatrix();
+scene.add(key);
+const fill = new THREE.DirectionalLight('#e6efff', 0.45); fill.position.set(-3, 2.4, -2.2); scene.add(fill);
+
+// floor
+(function(){
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#e4ded4'; x.fillRect(0,0,512,512);
+  x.strokeStyle = 'rgba(120,105,85,.13)'; x.lineWidth = 2;
+  for (let i=0;i<=512;i+=128){ x.beginPath(); x.moveTo(i,0); x.lineTo(i,512); x.stroke(); x.beginPath(); x.moveTo(0,i); x.lineTo(512,i); x.stroke(); }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(12,12); tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(8, 64), new THREE.MeshStandardMaterial({map:tex, roughness:.92}));
+  floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+})();
+
+const SPH = new THREE.SphereGeometry(1, 32, 22);
+const HAIR = new THREE.SphereGeometry(1, 32, 14, 0, Math.PI*2, 0, Math.PI*0.52);
+const mat = (c, r=.7, extra={}) => new THREE.MeshStandardMaterial({color:c, roughness:r, metalness:0, ...extra});
+
+function limbGeo(len, rTop, rBot, o={}){
+  const bump = o.bump||0, at = o.at ?? .3;
+  const rAt = t => rTop + (rBot-rTop)*t + (bump ? bump*Math.exp(-((t-at)**2)/.03) : 0);
+  const pts = [], N = 22;
+  for (let i=0;i<=6;i++){ const a = -Math.PI/2 + (i/6)*Math.PI/2; pts.push(new THREE.Vector2(Math.max(1e-4, rBot*Math.cos(a)), -len + rBot*Math.sin(a)*.9)); }
+  for (let i=1;i<N;i++){ const t = 1 - i/N; pts.push(new THREE.Vector2(rAt(t), -len*t)); }
+  for (let i=0;i<=6;i++){ const a = (i/6)*Math.PI/2; pts.push(new THREE.Vector2(Math.max(1e-4, rTop*Math.cos(a)), rTop*Math.sin(a)*.9)); }
+  return new THREE.LatheGeometry(pts, 28);
+}
+const TORSO = new THREE.LatheGeometry([[.001,-.03],[.118,-.026],[.137,0],[.145,.06],[.157,.13],[.167,.19],[.17,.228],[.156,.262],[.112,.288],[.062,.304],[.001,.31]].map(p=>new THREE.Vector2(p[0],p[1])), 36);
+const G = {
+  upper: limbGeo(.29,.05,.038,{bump:.006,at:.25}),
+  sleeve: limbGeo(.12,.06,.055),
+  fore: limbGeo(.25,.042,.026,{bump:.007,at:.2}),
+  thigh: limbGeo(.43,.085,.05,{bump:.006,at:.2}),
+  shorts: limbGeo(.16,.094,.084),
+  shank: limbGeo(.43,.05,.032),
+  thumb: new THREE.CapsuleGeometry(.011,.035,4,10),
+  neck: new THREE.CylinderGeometry(.05,.056,.13,20),
+};
+
+function buildBody(look){
+  const M = {skin:mat(look.skin,.62), top:mat(look.top,.85), bottom:mat(look.bottom,.9), shoe:mat(look.shoe||'#222',.55), hair:mat(look.hair,.95), eye:mat('#1d1a18',.3)};
+  const root = new THREE.Group(); const J = {}; const meshes = [];
+  const grp = (parent, pos) => { const g = new THREE.Group(); g.position.set(...pos); parent.add(g); return g; };
+  const add = (parent, geo, m, pos, sc, rot) => {
+    const mesh = new THREE.Mesh(geo, m);
+    if (pos) mesh.position.set(...pos); if (sc) mesh.scale.set(...sc); if (rot) mesh.rotation.set(...rot);
+    mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); meshes.push(mesh); return mesh;
+  };
+  const pelvis = grp(root,[0,0,0]); J.pelvis = pelvis;
+  add(pelvis, SPH, M.bottom, [0,.03,-.01], [.168,.12,.118]);
+  const lumbar = grp(pelvis,[0,.10,0]); J.lumbar = lumbar;
+  add(lumbar, SPH, M.top, [0,.075,0], [.148,.125,.102]);
+  const thorax = grp(lumbar,[0,.18,0]); J.thorax = thorax;
+  add(thorax, TORSO, M.top, [0,0,0], [1,1,.64]);
+  const neck = grp(thorax,[0,.29,0]); J.neck = neck;
+  add(neck, G.neck, M.skin, [0,.04,0]);
+  add(neck, SPH, M.skin, [0,.13,.005], [.094,.115,.105]);
+  const jaw = add(neck, SPH, M.skin, [0,.085,.03], [.072,.065,.08]);
+  add(neck, SPH, M.skin, [0,.122,.104], [.015,.024,.02]);
+  for (const g of [1,-1]) {
+    add(neck, SPH, M.skin, [g*.093,.125,0], [.013,.03,.022]);
+    add(neck, SPH, M.eye, [g*.033,.148,.093], [.011,.011,.008]);
+  }
+  add(neck, HAIR, M.hair, [0,.135,-.006], [.1,.12,.112], [-.35,0,0]);
+  for (const s of ['L','R']) {
+    const g = s==='L'?1:-1;
+    const sh = grp(thorax,[g*.185,.235,0]); J['shoulder'+s] = sh;
+    add(sh, SPH, look.sleeve?M.top:M.skin, [0,-.01,0], [.058,.06,.058]);
+    add(sh, G.upper, look.longSleeve?M.top:M.skin, [0,0,0], [1,1,.95]);
+    if (look.sleeve) add(sh, G.sleeve, M.top);
+    const el = grp(sh,[0,-.29,0]); J['elbow'+s] = el;
+    add(el, G.fore, look.longSleeve?M.top:M.skin, [0,0,0], [1,1,.85]);
+    const wr = grp(el,[0,-.25,0]); J['wrist'+s] = wr;
+    add(wr, SPH, M.skin, [0,-.055,0], [.043,.056,.017]);
+    add(wr, SPH, M.skin, [0,-.118,.006], [.04,.048,.014], [.25,0,0]);
+    add(wr, G.thumb, M.skin, [g*.036,-.05,.014], null, [-.35,0,g*.55]);
+    const hp = grp(pelvis,[g*.088,0,0]); J['hip'+s] = hp;
+    add(hp, G.thigh, look.pants?M.bottom:M.skin, [0,0,0], [1,1,.95]);
+    if (!look.pants) add(hp, G.shorts, M.bottom, [0,0,0], [1,1,.97]);
+    const kn = grp(hp,[0,-.43,0]); J['knee'+s] = kn;
+    add(kn, G.shank, look.pants?M.bottom:M.skin);
+    add(kn, SPH, look.pants?M.bottom:M.skin, [0,-.15,-.022], [.048,.1,.046]);
+    const an = grp(kn,[0,-.43,0]); J['ankle'+s] = an;
+    add(an, SPH, look.shoes?M.shoe:M.skin, [0,-.042,.062], look.shoes?[.047,.04,.135]:[.042,.034,.125]);
+  }
+  scene.add(root);
+  const body = {root, J, M, meshes, k:1, pose:zeroPose(), jaw};
+  body.setPose = P => { body.pose = P; for (const j of JOINTS) J[j].quaternion.copy(jointQuat(j, P[j])); };
+  body.setScale = k => { body.k = k; root.scale.setScalar(k); };
+  body.segPoint = (name, t) => { const i = segInfo(name); return J[i.j].localToWorld(new V(...i.dir).normalize().multiplyScalar(i.len*t)); };
+  body.segDir = name => { const i = segInfo(name); return new V(...i.dir).normalize().applyQuaternion(J[i.j].getWorldQuaternion(new Q())); };
+  body.ground = () => {
+    root.updateMatrixWorld(true); let m = Infinity;
+    for (const s of ['L','R']) { for (const p of [[0,-.08,-.06],[0,-.08,.19]]) m = Math.min(m, J['ankle'+s].localToWorld(new V(...p)).y); m = Math.min(m, J['knee'+s].localToWorld(new V(0,0,0)).y - .05*body.k); }
+    root.position.y -= m; root.updateMatrixWorld(true);
+  };
+  body.setGhost = on => { for (const m of Object.values(M)) { m.transparent = on; m.opacity = on ? .22 : 1; m.depthWrite = !on; m.needsUpdate = true; } for (const ms of meshes) ms.castShadow = !on; };
+  return body;
+}
+
+const patient = buildBody({skin:'#dba98a', top:'#c9ced6', bottom:'#2f3d57', hair:'#3b2a20'});
+const physio = buildBody({skin:'#b9805c', top:'#137a72', bottom:'#2a2f37', shoe:'#1b1c1f', hair:'#1d1916', sleeve:true, pants:true, shoes:true});
+
+// ---------- plinth
+const PL = {L:1.95, W:.70};
+const plinth = (function(){
+  const g = new THREE.Group(); scene.add(g);
+  const vinyl = mat('#25354c', .48), dark = mat('#2c3036', .6), metal = new THREE.MeshStandardMaterial({color:'#b3bac2', metalness:.7, roughness:.35});
+  const rr = (w,h,r) => { const s = new THREE.Shape(), x=-w/2, y=-h/2; s.moveTo(x+r,y); s.lineTo(x+w-r,y); s.quadraticCurveTo(x+w,y,x+w,y+r); s.lineTo(x+w,y+h-r); s.quadraticCurveTo(x+w,y+h,x+w-r,y+h); s.lineTo(x+r,y+h); s.quadraticCurveTo(x,y+h,x,y+h-r); s.lineTo(x,y+r); s.quadraticCurveTo(x,y,x+r,y); return s; };
+  const shape = rr(PL.L-.024, PL.W-.024, .05);
+  const hole = new THREE.Path(); hole.absellipse(PL.L/2-.17, 0, .068, .088, 0, Math.PI*2, true); shape.holes.push(hole);
+  const cg = new THREE.ExtrudeGeometry(shape, {depth:.06, bevelEnabled:true, bevelThickness:.012, bevelSize:.012, bevelSegments:3, curveSegments:18});
+  const top = new THREE.Group(); g.add(top);
+  const cushion = new THREE.Mesh(cg, vinyl); cushion.rotation.x = -Math.PI/2; cushion.position.y = -.072; cushion.castShadow = cushion.receiveShadow = true; top.add(cushion);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(PL.L-.12, .03, PL.W-.1), dark); board.position.y = -.095; board.castShadow = true; top.add(board);
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .5), mat('#f7f6f2', .95)); paper.rotation.x = -Math.PI/2; paper.position.set(-.2, .0015, 0); paper.receiveShadow = true; top.add(paper);
+  const colGeo = new THREE.BoxGeometry(.12, 1, .2); colGeo.translate(0, .5, 0);
+  const cols = [-.55, .55].map(x => { const c = new THREE.Mesh(colGeo, metal); c.position.set(x, .06, 0); c.castShadow = true; g.add(c); return c; });
+  for (const x of [-.55,.55]) { const r = new THREE.Mesh(new THREE.BoxGeometry(.08,.05,PL.W-.08), dark); r.position.set(x,.045,0); r.castShadow = true; g.add(r);
+    for (const z of [-.28,.28]) { const w = new THREE.Mesh(new THREE.SphereGeometry(.025,12,10), dark); w.position.set(x,.025,z); g.add(w); } }
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(1.18,.04,.06), dark); rail.position.set(0,.045,0); g.add(rail);
+  const pillow = new THREE.Mesh(SPH, mat('#f1efe9', .95)); pillow.scale.set(.13,.05,.2); pillow.castShadow = pillow.receiveShadow = true; scene.add(pillow); pillow.visible = false;
+  return { group:g, setHeight(h){ top.position.y = h; for (const c of cols) c.scale.y = Math.max(.05, h - .11 - .06); }, pillow };
+})();
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+const S = {
+  mode:'arom', moveId:'sh-flex', lenId:'len-slr', side:'R', angle:150, playing:false, phase:0, speed:5,
+  posture:'', plinthH:.70, ptH:1.72, phH:1.75, gonio:true, reveal:false, resisting:false,
+  physio:{stance:'auto', side:'auto', hands:'auto', along:0, out:0, ghost:false, custom:{L:{seg:'forearmR', t:.8}, R:{seg:'upperArmR', t:.4}}},
+  edits:{}, grade:null, endFeel:null, lenFind:null,
+  drill:{active:false, item:null, answered:false, view:'ideal', regions:new Set(['Shoulder','Elbow & forearm','Wrist','Hip','Knee','Ankle & foot','Cervical spine']), stats:{n:0,sum:0,w5:0,w10:0,streak:0,best:0}, log:[], needCam:false},
+};
+let dirty = true; const markDirty = () => { dirty = true; };
+
+function curTest(){
+  const side = S.side, other = side==='L'?'R':'L';
+  const R = s => typeof s==='string' ? s.replace(/S$/, side).replace(/O$/, other) : s;
+  const RP = p => p==='sideO' ? 'side'+other : p==='sideS' ? 'side'+side : p;
+  const RB = b => { const o = {}; if (b) for (const k in b) o[R(k)] = {...b[k]}; return o; };
+  let e, isLen = S.mode==='length' && !S.drill.active;
+  e = isLen ? LEN.find(x=>x.id===S.lenId) : MOVES.find(x=>x.id===S.moveId);
+  const useMmtPos = S.mode==='mmt' && !S.drill.active && e.mmtPosture;
+  const sided = e.sided !== false;
+  const sideWord = sided && !e.sideSign ? (side==='L'?'Left ':'Right ') : '';
+  const label = e.sideSign ? `${e.label} to the ${side==='L'?'left':'right'}` : sideWord + e.label.charAt(0).toLowerCase() + e.label.slice(1);
+  const base = RB(e.base); if (useMmtPos) mergePose(base, RB(e.mmtBase));
+  return {
+    e, isLen, sided, side, label: sideWord ? label : label.charAt(0).toUpperCase()+label.slice(1),
+    joint:R(e.joint), comp:e.comp, dir:e.dir * (e.sideSign ? (side==='R'?1:-1) : 1), motion:e.motion||1,
+    min:e.min ?? 0, max:e.max, normalMax:e.max,
+    posture: S.posture || RP(useMmtPos ? e.mmtPosture : e.posture), autoPosture: RP(useMmtPos ? e.mmtPosture : e.posture),
+    base, hold:{stab:[R(e.hold.stab[0]), e.hold.stab[1]], move:[R(e.hold.move[0]), e.hold.move[1]]},
+    measure: e.measure ? {...e.measure, seg:R(e.measure.seg)} : null,
+    couple: useMmtPos ? [] : (e.couple||[]).map(c=>({...c, j:R(c.j)})),
+    mirror: e.mirror ? R(e.joint.replace(/S$/,'O')) : null,
+    noGonio: !!e.noGonio, physioAt: e.physioAt || null,
+    sliderLabel: e.slider || e.reading || (e.label.replace(/\s*\(.*\)/,'')),
+  };
+}
+function setComp(P, j, c, v){ if (j==='trunk') { P.lumbar[c] = v*.55; P.thorax[c] = v*.45; } else P[j][c] = v; }
+function postureBase(p){
+  const P = zeroPose(); const both = (j,v) => { Object.assign(P[j+'L'], v); Object.assign(P[j+'R'], v); };
+  switch (p) {
+    case 'standing': both('shoulder',{abd:6}); both('elbow',{flex:10}); break;
+    case 'supine': case 'supineEnd': both('shoulder',{abd:12}); both('elbow',{flex:12, rot:-50}); both('hip',{abd:4, rot:-8}); both('ankle',{flex:-18}); break;
+    case 'prone': both('shoulder',{abd:10}); both('elbow',{flex:6, rot:-20}); both('ankle',{flex:-55}); break;
+    case 'sideL': case 'sideR': {
+      const d = p==='sideL'?'L':'R', u = d==='L'?'R':'L';
+      Object.assign(P['hip'+d], {flex:25}); P['knee'+d].flex = 35;
+      Object.assign(P['hip'+u], {flex:35, abd:-8}); P['knee'+u].flex = 45;
+      Object.assign(P['shoulder'+d], {flex:85}); Object.assign(P['elbow'+d], {flex:70, rot:-30});
+      Object.assign(P['shoulder'+u], {flex:15}); Object.assign(P['elbow'+u], {flex:20});
+      both('ankle',{flex:-15}); break; }
+    case 'sitting': both('hip',{flex:90}); both('knee',{flex:88}); both('shoulder',{flex:22}); both('elbow',{flex:62, rot:60}); break;
+  }
+  return P;
+}
+function patientPose(T, ang){
+  const P = postureBase(T.posture);
+  mergePose(P, T.base); mergePose(P, S.edits);
+  setComp(P, T.joint, T.comp, T.dir*ang);
+  for (const c of T.couple) P[c.j][c.c] = Math.min(c.max ?? 999, c.k*Math.max(0, ang));
+  if (T.mirror) P[T.mirror][T.comp] = T.dir*ang;
+  return P;
+}
+const mbasis = (x,y,z) => new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V(...x), new V(...y), new V(...z)));
+function placePatient(p){
+  const k = patient.k, top = S.plinthH, hx = PL.L/2 - .07 - .82*k;
+  const r = patient.root;
+  switch (p) {
+    case 'supine': r.quaternion.copy(mbasis([0,0,1],[1,0,0],[0,1,0])); r.position.set(hx, top+.105*k, 0); break;
+    case 'supineEnd': r.quaternion.copy(mbasis([0,0,1],[1,0,0],[0,1,0])); r.position.set(-PL.L/2 + .05*k, top+.105*k, 0); break;
+    case 'prone': r.quaternion.copy(mbasis([0,0,-1],[1,0,0],[0,-1,0])); r.position.set(hx, top+.105*k, 0); break;
+    case 'sideL': r.quaternion.copy(mbasis([0,-1,0],[1,0,0],[0,0,1])); r.position.set(hx, top+.205*k, 0); break;
+    case 'sideR': r.quaternion.copy(mbasis([0,1,0],[1,0,0],[0,0,-1])); r.position.set(hx, top+.205*k, 0); break;
+    case 'sitting': r.quaternion.identity(); r.position.set(0, top+.085*k, PL.W/2 - .12*k); break;
+    case 'standing': r.quaternion.identity(); r.position.set(0, 1, .95); break;
+  }
+  r.updateMatrixWorld(true);
+  if (p==='standing') patient.ground();
+  const side = p==='sideL'||p==='sideR';
+  plinth.pillow.visible = side;
+  if (side) plinth.pillow.position.set(hx + .7*k, top + .05, 0);
+}
+
+/* =====================================================================
+   GONIOMETER / ARROW
+   ===================================================================== */
+const gonio = (function(){
+  const armGeo = new THREE.BoxGeometry(1, .022, .004); armGeo.translate(.5, 0, 0);
+  const mk = c => new THREE.MeshStandardMaterial({color:c, transparent:true, opacity:.88, roughness:.3});
+  const stat = new THREE.Mesh(armGeo, mk('#e9eef2')), mov = new THREE.Mesh(armGeo, mk('#bfe6df'));
+  const disk = new THREE.Mesh(new THREE.CylinderGeometry(1,1,.004,48), new THREE.MeshStandardMaterial({color:'#e3ebef', transparent:true, opacity:.7, roughness:.25}));
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.014,12), mat('#30343a',.4));
+  const arc = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({color:'#0f766e', transparent:true, opacity:.45, side:THREE.DoubleSide, depthWrite:false}));
+  const all = [stat, mov, disk, pin, arc]; for (const m of all) { m.visible = false; m.renderOrder = 2; scene.add(m); }
+  for (const m of [stat,mov,disk]) m.castShadow = true;
+  let lastArc = '';
+  return {
+    hide(){ for (const m of all) m.visible = false; },
+    show(info){
+      const {c, axis, statDir, movDir, zeroDir, signed, armLen} = info;
+      const place = (mesh, d) => { const y = new V().crossVectors(axis, d).normalize(); mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, y, axis)); mesh.position.copy(c); mesh.scale.set(armLen,1,1); mesh.visible = true; };
+      place(stat, statDir); place(mov, movDir);
+      const r = armLen*.28;
+      disk.position.copy(c); disk.quaternion.setFromUnitVectors(AY, axis); disk.scale.set(r,1,r); disk.visible = true;
+      pin.position.copy(c); pin.quaternion.copy(disk.quaternion); pin.visible = true;
+      const k = `${signed.toFixed(1)}|${r.toFixed(3)}`;
+      if (k !== lastArc) { arc.geometry.dispose(); arc.geometry = new THREE.RingGeometry(r*1.05, r*1.6, 48, 1, Math.min(0, signed*DEG), Math.abs(signed*DEG)); lastArc = k; }
+      const y = new V().crossVectors(axis, zeroDir).normalize();
+      arc.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(zeroDir, y, axis));
+      arc.position.copy(c).addScaledVector(axis, .003); arc.visible = Math.abs(signed) > .5;
+    }
+  };
+})();
+const arrow = (function(){
+  const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({color:'#e8590c', roughness:.4, emissive:'#7a2a00', emissiveIntensity:.25});
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,1,12), m); shaft.position.y = .5; g.add(shaft);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(.026,.07,16), m); g.add(head);
+  g.visible = false; scene.add(g);
+  return { hide(){ g.visible=false; }, show(tip, dir, len){ // dir = force direction, tip = contact point
+    g.visible = true; const L = Math.max(.05, len - .07);
+    shaft.scale.y = L; shaft.position.y = .035 + L/2; head.position.y = .035; head.rotation.x = Math.PI; // cone tip at 0
+    g.quaternion.setFromUnitVectors(AY, dir.clone().negate()); g.position.copy(tip); } };
+})();
+
+function measureInfo(T){
+  if (T.noGonio || !T.measure) return null;
+  const J = patient.J[T.joint]; const [kind, s] = KIND[T.joint]; const f = signs(kind, s);
+  const a = patient.pose[T.joint]; const pq = J.parent.getWorldQuaternion(new Q());
+  const mf = f.flex*a.flex, ma = f.abd*a.abd;
+  let axis, signed;
+  if (T.comp==='flex') { axis = AX.clone().applyQuaternion(pq); signed = mf; }
+  else if (T.comp==='abd') { axis = AZ.clone().applyQuaternion(qa(AX,mf)).applyQuaternion(pq); signed = ma; }
+  else { const qq = pq.clone().multiply(qa(AX,mf)).multiply(qa(AZ,ma)); axis = AY.clone().applyQuaternion(qq); signed = f.rot*a.rot; }
+  const mi = segInfo(T.measure.seg); const mg = patient.J[mi.j]; const mq = mg.getWorldQuaternion(new Q());
+  let mv = new V(...(T.measure.vec || mi.dir)).normalize().applyQuaternion(mq).projectOnPlane(axis);
+  if (mv.lengthSq() < 1e-6) return null; mv.normalize();
+  const zeroDir = mv.clone().applyAxisAngle(axis, -signed*DEG).normalize();
+  let statDir = zeroDir.clone();
+  if (T.measure.stat==='prox') { const p = AY.clone().applyQuaternion(pq).projectOnPlane(axis); if (p.lengthSq()>1e-6) statDir = p.normalize(); }
+  let pivot;
+  if (T.measure.pivot==='seg') pivot = mg.getWorldPosition(new V()).addScaledVector(new V(...mi.dir).normalize().applyQuaternion(mq), mi.len*patient.k*(T.measure.pivotT||0));
+  else pivot = J.getWorldPosition(new V());
+  const toCam = camera.position.clone().sub(pivot);
+  const lat = T.sided ? patientLateral(T.side) : null;
+  if (lat && Math.abs(axis.dot(lat)) > .4) { if (axis.dot(lat) < 0) { axis.negate(); signed = -signed; } }
+  else if (axis.dot(toCam) < 0) { axis.negate(); signed = -signed; }
+  const off = (Math.max(mi.r, .04)*1.35 + .02) * patient.k;
+  const c = pivot.clone().addScaledVector(axis, off);
+  const armLen = Math.min(.2, mi.len*.75) * patient.k;
+  return {c, axis, statDir, movDir:mv, zeroDir, signed, armLen, pivot};
+}
+
+/* =====================================================================
+   PHYSIO: stance, walking, stepping feet, IK, collision avoidance
+   ===================================================================== */
+const STANCES = {
+  neutral:{hfL:0,  hfR:0,  kfL:4,  kfR:4,  ab:4,  rot:0,   kneel:0},
+  walk:   {hfL:-14,hfR:24, kfL:10, kfR:28, ab:4,  rot:0,   kneel:0},
+  squat:  {hfL:36, hfR:36, kfL:55, kfR:55, ab:15, rot:-12, kneel:0},
+  kneel:  {hfL:18, hfR:18, kfL:102,kfR:102,ab:10, rot:0,   kneel:1},
+  kneelLow:{hfL:45, hfR:45, kfL:135,kfR:135,ab:12, rot:0,   kneel:1},
+};
+function physioPoseP(sp, lean, swing=0){
+  const P = zeroPose();
+  for (const s of ['L','R']) {
+    const hf = sp['hf'+s], kf = sp['kf'+s];
+    P['hip'+s] = {flex:hf + lean, abd:sp.ab, rot:sp.rot}; P['knee'+s].flex = kf; P['ankle'+s].flex = kf - hf;
+    P['shoulder'+s].abd = 8; P['shoulder'+s].flex = swing*(s==='L'?1:-1); P['elbow'+s].flex = 15 + Math.abs(swing)*.4;
+  }
+  for (const s of ['L','R']) P['ankle'+s].flex += (-45 - P['ankle'+s].flex) * sp.kneel;
+  P.lumbar.flex = lean*.1; P.thorax.flex = 4 + lean*.12; P.neck.flex = 14 + lean*.2;
+  return P;
+}
+function applyPhysioRoot(pos, yaw, lean){
+  physio.root.position.set(pos.x, 0, pos.z);
+  physio.root.quaternion.copy(qa(AY, yaw/DEG)).multiply(qa(AX, lean));
+  physio.ground();
+}
+function handMode(){
+  if (S.drill.active) return S.physio.hands==='auto' ? 'holds' : S.physio.hands;
+  const h = S.physio.hands; if (h !== 'auto') return h;
+  if (S.mode==='arom') return gonioVisible(curTest()) ? 'gonio' : 'rest';
+  return 'holds';
+}
+function gonioVisible(T){
+  if (T.noGonio) return false;
+  if (S.drill.active) return S.drill.answered;
+  if (S.mode==='prom') return S.reveal;
+  if (S.mode==='mmt') return false;
+  return S.gonio;
+}
+function rawHolds(T, gi){
+  const hm = handMode();
+  if (hm==='holds') return [ {p:patient.segPoint(T.hold.stab[0], T.hold.stab[1]), seg:T.hold.stab[0], role:'stab'}, {p:patient.segPoint(T.hold.move[0], T.hold.move[1]), seg:T.hold.move[0], role:'move'} ];
+  if (hm==='gonio' && gi) return [ {p:gi.c.clone().addScaledVector(gi.statDir, gi.armLen*.72), gon:true, face:gi.pivot}, {p:gi.c.clone().addScaledVector(gi.movDir, gi.armLen*.72), gon:true, face:gi.pivot} ];
+  if (hm==='custom') return ['L','R'].map(s => ({p:patient.segPoint(S.physio.custom[s].seg, S.physio.custom[s].t), seg:S.physio.custom[s].seg, hand:s}));
+  return [];
+}
+function holdCenter(T, holds){
+  return holds.length ? holds.reduce((a,h)=>a.add(h.p), new V()).multiplyScalar(1/holds.length) : (T.joint==='trunk' ? patient.J.thorax : patient.J[T.joint]).getWorldPosition(new V());
+}
+function patientLateral(side){ return new V(side==='L'?1:-1, 0, 0).applyQuaternion(patient.root.quaternion); }
+
+const PH = {leanMax:76, pos:new V(.4,0,1.4), yaw:Math.PI, lean:0, leanT:0, back:0, sp:{...STANCES.neutral}, stanceT:'neutral', spot:'near',
+  goal:null, path:[], hands:0, feet:null, leftIdx:0, walkPhase:0, walking:false, C:new V(), inited:false, clear:1};
+
+function spotPos(spot, C, T){
+  const k = physio.k, gap = .2*k + S.physio.out, along = S.physio.along, HL = PL.L/2, HW = PL.W/2;
+  switch (spot) {
+    case 'near': return new V(clamp(C.x + along, -HL-.1, HL+.1), 0, Math.max(HW, C.z) + gap);
+    case 'far': return new V(clamp(C.x + along, -HL-.1, HL+.1), 0, Math.min(-HW, C.z) - gap);
+    case 'head': return new V(Math.max(HL, C.x) + gap, 0, clamp(C.z + along, -.4, .4));
+    case 'foot': return new V(Math.min(-HL, C.x) - gap, 0, clamp(C.z + along, -.4, .4));
+    case 'sitting': { const sx = patientLateral(T.side).x >= 0 ? 1 : -1;
+      if (C.y < .5*k) return new V(C.x + sx*.12*k + along, 0, C.z + .55*k + S.physio.out);   // foot and ankle: kneel in front of the foot
+      if (C.y < .62*k) return new V(C.x + sx*(.4*k + S.physio.out), 0, Math.max(C.z, HW + .25) + .02 + along);   // low work (lower leg, foot): kneel beside the leg
+      return new V(C.x + sx*(.42+S.physio.out) + along, 0, Math.max(C.z, HW) + .24*k); }
+    case 'standing': { const fwd = new V(0,0,1).applyQuaternion(patient.root.quaternion); const p = C.clone().addScaledVector(patientLateral(T.side), .45*k + S.physio.out).addScaledVector(fwd, -.3*k); p.x += along; p.y = 0; return p; }
+  }
+  return new V(C.x, 0, HW + gap);
+}
+const SPOT_FACE = {near:[0,0,-1], far:[0,0,1], head:[-1,0,0], foot:[1,0,0]};
+function setupPhysio(T){
+  const gi = gonioVisible(T) ? measureInfo(T) : null;
+  const holds = rawHolds(T, gi); const C = holdCenter(T, holds);
+  const HL = PL.L/2; let spot = S.physio.side; const post = T.posture;
+  if (spot==='auto') {
+    if (post==='sitting' || post==='standing') spot = post;
+    else if (T.physioAt==='side') spot = (patientLateral(T.side).z >= 0) ? 'near' : 'far';
+    else if (T.physioAt==='back') { const back = new V(0,0,-1).applyQuaternion(patient.root.quaternion); spot = back.z >= 0 ? 'near' : 'far'; }
+    else if (C.x > HL + .1) spot = 'head';
+    else if (C.x < -HL - .1) spot = 'foot';
+    else { const lz = patientLateral(T.side).z; spot = Math.abs(lz) > .5 ? (lz > 0 ? 'near' : 'far') : 'near'; }
+  }
+  PH.spot = spot;
+  const k = physio.k;
+  PH.stanceT = S.physio.stance==='auto' ? (!holds.length ? 'neutral' : (post==='sitting' && C.y < .5*k) ? 'kneelLow' : (C.y < .70*k || (post==='sitting' && C.y < .85*k)) ? 'kneel' : C.y < .95*k ? 'walk' : 'neutral') : S.physio.stance;
+  PH.back = 0; PH.goal = null; PH.leanMax = 76;
+  if (!PH.inited) { PH.inited = true; const p = spotPos(spot, C, T); PH.pos.copy(p); PH.yaw = Math.atan2(C.x-p.x, C.z-p.z); PH.sp = {...STANCES[PH.stanceT]}; }
+}
+
+// ---- walking paths around the plinth (and the patient, when they're off it)
+function capsules(body, withArms){
+  const J = body.J, k = body.k, P = n => J[n].getWorldPosition(new V()), L = (n, v) => J[n].localToWorld(new V(...v));
+  const c = [
+    {a:P('hipL'), b:P('hipR'), r:.11*k},
+    {a:P('lumbar'), b:P('thorax'), r:.12*k},
+    {a:P('thorax'), b:L('thorax',[0,.25,0]), r:.12*k},
+    {a:P('shoulderL'), b:P('shoulderR'), r:.06*k},
+    {a:L('neck',[0,.13,.01]), b:L('neck',[0,.13,.01]), r:.11*k},
+  ];
+  for (const s of ['L','R']) {
+    c.push({a:P('hip'+s), b:P('knee'+s), r:.072*k}, {a:P('knee'+s), b:P('ankle'+s), r:.05*k}, {a:L('ankle'+s,[0,-.04,-.05]), b:L('ankle'+s,[0,-.04,.17]), r:.04*k});
+    if (withArms) c.push({a:P('shoulder'+s), b:P('elbow'+s), r:.048*k}, {a:P('elbow'+s), b:P('wrist'+s), r:.038*k}, {a:P('wrist'+s), b:L('wrist'+s,[0,-.15,0]), r:.03*k});
+  }
+  return c;
+}
+function obstacleRect(withPatient){
+  const R = {x0:-PL.L/2, x1:PL.L/2, z0:-PL.W/2, z1:PL.W/2};
+  if (withPatient) for (const c of capsules(patient, true)) for (const p of [c.a, c.b]) { R.x0 = Math.min(R.x0, p.x - c.r); R.x1 = Math.max(R.x1, p.x + c.r); R.z0 = Math.min(R.z0, p.z - c.r); R.z1 = Math.max(R.z1, p.z + c.r); }
+  return R;
+}
+function segHits(a, b, R){
+  let t0 = 0, t1 = 1; const dx = b.x-a.x, dz = b.z-a.z;
+  const clip = (p, q) => { if (Math.abs(p) < 1e-9) return q >= 0; const r = q/p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; };
+  if (!clip(-dx, a.x-R.x0) || !clip(dx, R.x1-a.x) || !clip(-dz, a.z-R.z0) || !clip(dz, R.z1-a.z)) return false;
+  return t1 - t0 > 1e-4;
+}
+const hdist = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
+function planPath(A, B){
+  // short repositioning near the patient goes straight (contact is handled by collision push-back);
+  // longer walks route around the plinth and, unless they are standing, the patient
+  const near = hdist(A, B) < .7;
+  const O = obstacleRect(!near && PT.posture !== 'standing'), m = .36, s = .15;
+  const Rt = {x0:O.x0-s, x1:O.x1+s, z0:O.z0-s, z1:O.z1+s};
+  if (!segHits(A, B, Rt)) return [B.clone()];
+  // a start or goal tucked inside the clearance zone first steps straight out of it
+  const inside = p => p.x > Rt.x0 && p.x < Rt.x1 && p.z > Rt.z0 && p.z < Rt.z1;
+  const exitOf = p => { const o = [[p.x-Rt.x0, Rt.x0-.03, p.z],[Rt.x1-p.x, Rt.x1+.03, p.z],[p.z-Rt.z0, p.x, Rt.z0-.03],[Rt.z1-p.z, p.x, Rt.z1+.03]].sort((u,v)=>u[0]-v[0])[0]; return new V(o[1], 0, o[2]); };
+  const A2 = inside(A) ? exitOf(A) : A, B2 = inside(B) ? exitOf(B) : B;
+  const pre = A2 !== A ? [A2.clone()] : [], post = B2 !== B ? [B.clone()] : [];
+  if (!segHits(A2, B2, Rt)) return [...pre, B2.clone(), ...post];
+  A = A2; B = B2;
+  const nodes = [A, new V(O.x0-m,0,O.z0-m), new V(O.x1+m,0,O.z0-m), new V(O.x1+m,0,O.z1+m), new V(O.x0-m,0,O.z1+m), B];
+  const n = nodes.length, dist = Array(n).fill(Infinity), prev = Array(n).fill(-1), done = Array(n).fill(false); dist[0] = 0;
+  for (let it=0; it<n; it++) {
+    let u = -1; for (let i=0;i<n;i++) if (!done[i] && (u<0 || dist[i] < dist[u])) u = i;
+    if (u < 0 || dist[u] === Infinity) break; done[u] = true;
+    for (let v=0; v<n; v++) if (!done[v] && !segHits(nodes[u], nodes[v], Rt)) { const d = dist[u] + hdist(nodes[u], nodes[v]); if (d < dist[v]) { dist[v] = d; prev[v] = u; } }
+  }
+  if (dist[n-1] === Infinity) return [...pre, B.clone(), ...post];
+  const out = []; for (let v = n-1; v > 0; v = prev[v]) out.unshift(nodes[v].clone());
+  return [...pre, ...out, ...post];
+}
+
+// ---- bone helpers
+function setBoneBasis(g, down, fwd){
+  const y = down.clone().negate().normalize();
+  const z = fwd.clone().sub(y.clone().multiplyScalar(fwd.dot(y)));
+  if (z.lengthSq() < 1e-8) { z.set(0,0,1).sub(y.clone().multiplyScalar(y.z)); if (z.lengthSq() < 1e-8) z.set(1,0,0); }
+  z.normalize(); const x = new V().crossVectors(y, z);
+  const qW = new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  g.quaternion.copy(g.parent.getWorldQuaternion(new Q()).invert().multiply(qW)); g.updateMatrixWorld(true);
+}
+function setBoneWorldDir(g, dirW, twistFace, at){
+  const pq = g.parent.getWorldQuaternion(new Q());
+  let qW = new Q().setFromUnitVectors(DOWN, dirW);
+  if (twistFace) {
+    const n = new V(0,0,1).applyQuaternion(qW);
+    const want = twistFace.clone().sub(at); want.sub(dirW.clone().multiplyScalar(want.dot(dirW)));
+    if (want.lengthSq() > 1e-8) { want.normalize(); const ang = Math.atan2(dirW.dot(new V().crossVectors(n, want)), n.dot(want)); qW = new Q().setFromAxisAngle(dirW, ang).multiply(qW); }
+  }
+  g.quaternion.copy(pq.invert().multiply(qW)); g.updateMatrixWorld(true);
+}
+function armIK(body, s, target, face, poleHint){
+  const k = body.k, sh = body.J['shoulder'+s], el = body.J['elbow'+s], wr = body.J['wrist'+s];
+  const S0 = sh.getWorldPosition(new V()); const a = .29*k, b = .31*k;
+  const D = target.clone().sub(S0); let d = D.length(); const dir = D.normalize();
+  d = clamp(d, Math.abs(a-b) + .03*k, (a+b)*.995);
+  const cosA = clamp((a*a + d*d - b*b)/(2*a*d), -1, 1), sinA = Math.sqrt(1 - cosA*cosA);
+  const lat = new V(s==='L'?1:-1, 0, 0).applyQuaternion(body.root.quaternion);
+  const pole = poleHint ? poleHint.clone() : S0.clone().addScaledVector(lat, .35).add(new V(0,-.45,0));
+  const p = pole.sub(S0); p.sub(dir.clone().multiplyScalar(p.dot(dir))); if (p.lengthSq() < 1e-6) p.set(0,-1,0); p.normalize();
+  const E = S0.clone().addScaledVector(dir, a*cosA).addScaledVector(p, a*sinA);
+  setBoneBasis(sh, E.clone().sub(S0).normalize(), p.clone().negate());
+  const T2 = S0.clone().addScaledVector(dir, d);
+  setBoneWorldDir(el, T2.clone().sub(E).normalize(), face, T2);
+  wr.quaternion.copy(qa(AX, 12)); wr.updateMatrixWorld(true);
+}
+function legIK(s, target, footQ, kneeFwd){
+  const k = physio.k, hp = physio.J['hip'+s], kn = physio.J['knee'+s], an = physio.J['ankle'+s];
+  const H0 = hp.getWorldPosition(new V()); const a = .43*k, b = .43*k;
+  const D = target.clone().sub(H0); let d = D.length(); const dir = D.normalize();
+  d = clamp(d, .06*k, (a+b)*.999);
+  const cosA = clamp((a*a + d*d - b*b)/(2*a*d), -1, 1), sinA = Math.sqrt(1 - cosA*cosA);
+  const p = kneeFwd.clone(); p.sub(dir.clone().multiplyScalar(p.dot(dir))); if (p.lengthSq() < 1e-6) p.set(0,0,1); p.normalize();
+  const E = H0.clone().addScaledVector(dir, a*cosA).addScaledVector(p, a*sinA);
+  setBoneBasis(hp, E.clone().sub(H0).normalize(), p);
+  const T2 = H0.clone().addScaledVector(dir, d);
+  setBoneBasis(kn, T2.clone().sub(E).normalize(), kneeFwd);
+  an.quaternion.copy(kn.getWorldQuaternion(new Q()).invert().multiply(footQ)); an.updateMatrixWorld(true);
+}
+function updateFeet(dt){
+  const J = physio.J, tmpl = {};
+  for (const s of ['L','R']) tmpl[s] = {p:J['ankle'+s].getWorldPosition(new V()), q:J['ankle'+s].getWorldQuaternion(new Q()), kf:new V(0,0,1).applyQuaternion(J['knee'+s].getWorldQuaternion(new Q()))};
+  if (!PH.feet || PH.sp.kneel > .25) { PH.feet = {L:{p:tmpl.L.p.clone(), q:tmpl.L.q.clone(), step:null}, R:{p:tmpl.R.p.clone(), q:tmpl.R.q.clone(), step:null}}; return; }
+  for (const s of ['L','R']) { const F = PH.feet[s]; if (F.step) { F.step.t = Math.min(1, F.step.t + dt/.27); if (F.step.t >= 1) { F.p.copy(F.step.to); F.q.copy(F.step.qt); F.step = null; } } }
+  const err = s => { const F = PH.feet[s]; return hdist(F.p, tmpl[s].p) + F.q.angleTo(tmpl[s].q)*.12; };
+  if (!PH.feet.L.step && !PH.feet.R.step) {
+    const eL = err('L'), eR = err('R'), s = eL > eR ? 'L' : 'R';
+    if (Math.max(eL, eR) > .07) { const F = PH.feet[s]; F.step = {from:F.p.clone(), to:tmpl[s].p.clone(), qf:F.q.clone(), qt:tmpl[s].q.clone(), t:0}; }
+  }
+  for (const s of ['L','R']) {
+    const F = PH.feet[s]; let p = F.p.clone(), q = F.q.clone();
+    if (F.step) { const t = F.step.t, e = t*t*(3-2*t); p = new V().lerpVectors(F.step.from, F.step.to, e); p.y = tmpl[s].p.y + Math.sin(Math.PI*t)*.07*physio.k; q = new Q().slerpQuaternions(F.step.qf, F.step.qt, e); }
+    else p.y = tmpl[s].p.y;
+    legIK(s, p, q, tmpl[s].kf);
+  }
+}
+
+// ---- collision test: physio core vs patient + plinth
+function segSeg(p1, q1, p2, q2){
+  const d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2);
+  const a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r); let s, t;
+  if (a <= 1e-9 && e <= 1e-9) { s = t = 0; }
+  else if (a <= 1e-9) { s = 0; t = clamp(f/e, 0, 1); }
+  else { const c = d1.dot(r); if (e <= 1e-9) { t = 0; s = clamp(-c/a, 0, 1); }
+    else { const b = d1.dot(d2), den = a*e - b*b; s = den !== 0 ? clamp((b*f - c*e)/den, 0, 1) : 0; t = (b*s + f)/e;
+      if (t < 0) { t = 0; s = clamp(-c/a, 0, 1); } else if (t > 1) { t = 1; s = clamp((b - c)/a, 0, 1); } } }
+  const c1 = p1.clone().addScaledVector(d1, s), c2 = p2.clone().addScaledVector(d2, t);
+  return {d:c1.distanceTo(c2), c1, c2};
+}
+function resolveCollisions(dt){
+  const pc = capsules(physio, false), qc = capsules(patient, true), h = S.plinthH;
+  const box = {x0:-PL.L/2, x1:PL.L/2, y0:h-.115, y1:h, z0:-PL.W/2, z1:PL.W/2};
+  let best = 0, dir = null, clear = 9, upper = false;
+  pc.forEach((A, ai) => {
+    for (const B of qc) { const r = segSeg(A.a, A.b, B.a, B.b); const pen = A.r + B.r - r.d; clear = Math.min(clear, -pen); if (pen > best) { best = pen; dir = r.c1.clone().sub(r.c2); upper = ai >= 2 && ai <= 4; } }
+    for (let i=0;i<=6;i++) {
+      const p = new V().lerpVectors(A.a, A.b, i/6);
+      const q = new V(clamp(p.x,box.x0,box.x1), clamp(p.y,box.y0,box.y1), clamp(p.z,box.z0,box.z1));
+      const d = p.distanceTo(q); let pen = A.r - d, dd = p.clone().sub(q);
+      if (d < 1e-6) { const opts = [[p.x-box.x0,-1,0],[box.x1-p.x,1,0],[p.z-box.z0,0,-1],[box.z1-p.z,0,1]].sort((u,v)=>u[0]-v[0]); pen = A.r + opts[0][0]; dd = new V(opts[0][1],0,opts[0][2]); }
+      clear = Math.min(clear, -pen); if (pen > best) { best = pen; dir = dd; upper = false; }
+    }
+  });
+  PH.clear = clear;
+  if (best > .004 && upper && PH.lean > 3) {
+    // leaning into the patient: a real physio stops leaning rather than pushing their head or chest into them
+    PH.leanMax = Math.max(0, PH.lean - 5); PH.leanT = Math.min(PH.leanT, PH.leanMax); PH.lean = Math.max(0, PH.lean - 3);
+  } else if (best > .004 && dir) {
+    dir.y = 0; if (dir.lengthSq() < 1e-8) dir.set(-Math.sin(PH.yaw), 0, -Math.cos(PH.yaw)); dir.normalize();
+    const step = Math.min(best + .005, .12);
+    PH.pos.addScaledVector(dir, step);
+    PH.back = Math.min(.6, PH.back + step*.5);
+  } else if (clear > .015 && PH.back > 0) PH.back = Math.max(0, PH.back - .08*dt);
+}
+
+// ---- hand targets
+function handTargets(T, holds, motionDir, pulse){
+  const out = {}; if (holds.length !== 2) return out;
+  const chest = physio.J.thorax.getWorldPosition(new V());
+  if (holds[0].hand) { out[holds[0].hand] = holds[0]; out[holds[1].hand] = holds[1]; }
+  else {
+    const yaw = Math.atan2(PH.C.x - PH.pos.x, PH.C.z - PH.pos.z), left = new V(Math.cos(yaw), 0, -Math.sin(yaw));
+    const d = holds[0].p.clone().sub(PH.pos).dot(left) - holds[1].p.clone().sub(PH.pos).dot(left);
+    if (Math.abs(d) > .06) PH.leftIdx = d > 0 ? 0 : 1;
+    out.L = holds[PH.leftIdx]; out.R = holds[1 - PH.leftIdx];
+  }
+  for (const s of ['L','R']) {
+    const h = out[s];
+    if (h.gon) { out[s] = {p:h.p.clone(), face:h.face, raw:h.p}; continue; }
+    const si = segInfo(h.seg), bd = patient.segDir(h.seg);
+    const n = (h.role==='move' && motionDir && S.mode==='mmt') ? motionDir.clone() : chest.clone().sub(h.p);
+    n.sub(bd.clone().multiplyScalar(n.dot(bd))); if (n.lengthSq() < 1e-8) n.set(0,1,0); n.normalize();
+    const p = h.p.clone().addScaledVector(n, si.r*patient.k + .014);
+    if (h.role==='move' && S.mode==='mmt') p.addScaledVector(n, -.01*pulse);
+    out[s] = {p, face:h.p, raw:h.p};
+  }
+  return out;
+}
+const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2*Math.PI; while (d < -Math.PI) d += 2*Math.PI; return d; };
+
+function updatePhysio(T, dt, holds, C, motionDir, pulse){
+  const k = physio.k; PH.C.copy(C);
+  // where to stand (moves with the limb), pushed back if something was in the way
+  const sp0 = spotPos(PH.spot, C, T);
+  const face = new V(C.x - sp0.x, 0, C.z - sp0.z); if (face.lengthSq() < .15*.15) face.set(...(SPOT_FACE[PH.spot] || [0,0,-1])); face.normalize();
+  const goal = sp0.clone().addScaledVector(face, -PH.back);
+  if (!PH.goal || hdist(PH.goal, goal) > .05) { PH.goal = goal; PH.path = planPath(PH.pos, goal); }
+  // walk along the path
+  let remaining = 0; { let prev = PH.pos; for (const w of PH.path) { remaining += hdist(prev, w); prev = w; } }
+  if (PH.path.length) {
+    const speed = remaining > .5 ? .95 : .45; let step = speed*dt;
+    while (step > 0 && PH.path.length) { const w = PH.path[0], d = hdist(PH.pos, w); if (d <= step) { PH.pos.x = w.x; PH.pos.z = w.z; PH.path.shift(); step -= d; } else { PH.pos.x += (w.x-PH.pos.x)/d*step; PH.pos.z += (w.z-PH.pos.z)/d*step; step = 0; } }
+    PH.walkPhase += speed*dt*7;
+  }
+  const walking = remaining > .3; PH.walking = walking;
+  // turn: towards travel while walking, towards the patient on arrival
+  let yawT;
+  if (walking && PH.path.length) { const w = PH.path[0]; yawT = Math.atan2(w.x - PH.pos.x, w.z - PH.pos.z); }
+  else { const to = new V(C.x - PH.pos.x, 0, C.z - PH.pos.z); yawT = to.lengthSq() < .15*.15 ? Math.atan2(face.x, face.z) : Math.atan2(to.x, to.z); }
+  const dy = angDiff(PH.yaw, yawT); PH.yaw += clamp(dy, -4*dt, 4*dt);
+  // stance: stand up to walk, settle into the chosen stance on arrival
+  const st = STANCES[walking ? 'neutral' : PH.stanceT], a = 1 - Math.exp(-dt*4.5);
+  for (const key in st) PH.sp[key] += (st[key] - PH.sp[key])*a;
+  // hands come on only once arrived and facing
+  const wantHands = !walking && holds.length === 2 && Math.abs(dy) < .5;
+  PH.hands = clamp(PH.hands + (wantHands ? 1 : -1)*dt*2.2, 0, 1);
+  const targets = holds.length === 2 ? handTargets(T, holds, motionDir, pulse) : {};
+  // lean only as far as needed to reach (hill-climb a couple of steps per frame)
+  if (wantHands && targets.L) {
+    const reach = L => { physio.setPose(physioPoseP(PH.sp, L)); applyPhysioRoot(PH.pos, PH.yaw, L);
+      for (const s of ['L','R']) if (physio.J['shoulder'+s].getWorldPosition(new V()).distanceTo(targets[s].p) > .55*k) return false; return true; };
+    if (PH.leanT > 0 && reach(Math.max(0, PH.leanT - 2))) PH.leanT = Math.max(0, PH.leanT - 2);
+    else if (PH.leanT < PH.leanMax && !reach(PH.leanT)) PH.leanT = Math.min(PH.leanMax, PH.leanT + 2);
+  } else PH.leanT = 0;
+  const leanGoal = PH.leanT * (PH.hands*PH.hands*(3-2*PH.hands));
+  PH.lean += clamp(leanGoal - PH.lean, -90*dt, 90*dt);
+  // final pose
+  const swing = walking ? Math.sin(PH.walkPhase)*16 : 0;
+  physio.setPose(physioPoseP(PH.sp, PH.lean, swing)); applyPhysioRoot(PH.pos, PH.yaw, PH.lean);
+  updateFeet(dt);
+  if (PH.hands > .001 && targets.L) {
+    const e = PH.hands*PH.hands*(3-2*PH.hands);
+    for (const s of ['L','R']) {
+      const rest = physio.J['wrist'+s].localToWorld(new V(0,-.06,0));
+      armIK(physio, s, new V().lerpVectors(rest, targets[s].p, e), targets[s].face);
+    }
+  }
+  resolveCollisions(dt);
+}
+
+/* =====================================================================
+   FRAME UPDATE
+   ===================================================================== */
+const clock = new THREE.Clock(); let elapsed = 0; let camAnim = null;
+let lastInfo = null;
+const PT = {posture:null, t:1, fromPos:new V(), fromQ:new Q(), fromPose:null};
+function update(dt){
+  elapsed += dt;
+  if (VIVA.active) { updateViva(dt); return null; }
+  const T = curTest();
+  let ang = S.angle;
+  if (S.playing && S.mode!=='mmt') {
+    S.phase = (S.phase + dt/(10.5 - S.speed)) % 1;
+    const tri = S.phase < .5 ? S.phase*2 : 2 - S.phase*2; const e = tri*tri*(3-2*tri);
+    const from = clamp(0, T.min, T.max); ang = from + (S.angle - from)*e;
+  }
+  S.live = ang;
+  plinth.setHeight(S.plinthH);
+  // patient (smoothly re-positions when the test position changes)
+  const P = patientPose(T, ang);
+  if (PT.posture !== T.posture) {
+    if (PT.posture) { PT.fromPos.copy(patient.root.position); PT.fromQ.copy(patient.root.quaternion); PT.fromPose = JSON.parse(JSON.stringify(patient.pose)); PT.t = 0; }
+    PT.posture = T.posture;
+  }
+  let pe = 1;
+  if (PT.t < 1) { PT.t = Math.min(1, PT.t + dt/1.1); pe = PT.t*PT.t*(3-2*PT.t);
+    for (const j of JOINTS) for (const c of ['flex','abd','rot']) P[j][c] = PT.fromPose[j][c] + (P[j][c] - PT.fromPose[j][c])*pe; }
+  patient.setPose(P); placePatient(T.posture);
+  if (PT.t < 1) {
+    const tp = patient.root.position.clone(), tq = patient.root.quaternion.clone();
+    patient.root.position.lerpVectors(PT.fromPos, tp, pe); patient.root.position.y += Math.sin(Math.PI*pe)*.14;
+    patient.root.quaternion.slerpQuaternions(PT.fromQ, tq, pe); patient.root.updateMatrixWorld(true);
+  }
+  if (dirty && PT.t >= 1) { setupPhysio(T); dirty = false; }
+
+  const gv = gonioVisible(T);
+  const info = gv ? measureInfo(T) : null; lastInfo = info;
+  if (info) gonio.show(info); else gonio.hide();
+
+  // direction the limb would move (for MMT resistance)
+  let motionDir = null;
+  if (S.mode==='mmt' && !S.drill.active && PT.t >= 1) {
+    const p0 = patient.segPoint(T.hold.move[0], T.hold.move[1]);
+    patient.setPose(patientPose(T, ang + 3*T.motion)); patient.root.updateMatrixWorld(true);
+    const p1 = patient.segPoint(T.hold.move[0], T.hold.move[1]);
+    patient.setPose(P); patient.root.updateMatrixWorld(true);
+    motionDir = p1.sub(p0); motionDir = motionDir.lengthSq() > 1e-10 ? motionDir.normalize() : null;
+  }
+  const pulse = S.resisting ? (.5 + .5*Math.sin(elapsed*7)) : 0;
+  const holds = PT.t < 1 ? [] : rawHolds(T, info);
+  const C = holdCenter(T, holds);
+  updatePhysio(T, dt, holds, C, motionDir, pulse);
+
+  if (S.mode==='mmt' && !S.drill.active && motionDir && PH.hands > .9) {
+    const si = segInfo(T.hold.move[0]);
+    const hp = patient.segPoint(T.hold.move[0], T.hold.move[1]).addScaledVector(motionDir, si.r*patient.k + .05);
+    arrow.show(hp, motionDir.clone().negate(), .2 + .1*pulse);
+  } else arrow.hide();
+  return {T, info, ang};
+}
+function frame(){
+  const dt = Math.min(clock.getDelta(), .05);
+  const r = update(dt);
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + dt/camAnim.dur); const e = camAnim.t<.5 ? 2*camAnim.t*camAnim.t : 1 - Math.pow(-2*camAnim.t+2, 2)/2;
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+  if (r && S.drill.needCam) { S.drill.needCam = false; drillCamera(r.T); }
+  if (!VIVA.active) controls.update(); else camera.lookAt(VIVA_CAM.look);
+  renderer.render(scene, camera);
+  if (r) updateHud(r.T, r.info, r.ang); else updateVivaHud();
+  requestAnimationFrame(frame);
+}
+function resize(){
+  const st = $('#stage'); const w = st.clientWidth, h = st.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe($('#stage'));
+
+
+/* =====================================================================
+   HUD
+   ===================================================================== */
+const MODE_NAMES = {arom:'AROM', prom:'PROM', mmt:'MMT', length:'LENGTH'};
+const POSTURE_NAMES = {supine:'Supine', supineEnd:'Supine at plinth end', prone:'Prone', sideL:'Side-lying on left', sideR:'Side-lying on right', sitting:'High sitting', standing:'Standing'};
+let hudCache = {};
+function setHTML(id, html){ if (hudCache[id] !== html) { hudCache[id] = html; document.getElementById(id).innerHTML = html; } }
+function updateHud(T, info, ang){
+  const mode = S.drill.active ? 'DRILL' : MODE_NAMES[S.mode];
+  const title = S.drill.active ? 'Estimate the angle' : T.label;
+  let sub = POSTURE_NAMES[T.posture] || '';
+  if (!S.drill.active) {
+    if (S.mode==='mmt') sub += ` · test position ${Math.round(S.angle)}°`;
+    else if (S.mode==='length') sub += ` · ${T.e.reading}`;
+    else sub += ` · normal 0–${T.normalMax}°`;
+  }
+  setHTML('hudInfoCard', `<div class="ttl"><span class="mode">${mode}</span>${esc(title)}</div><div class="sub">${esc(sub)}</div>`);
+  // gonio label
+  const gl = $('#gonioLabel');
+  if (info) {
+    const p = info.c.clone().project(camera); const st = $('#stage');
+    if (p.z < 1) { gl.hidden = false; gl.style.left = ((p.x+1)/2*st.clientWidth)+'px'; gl.style.top = ((1-p.y)/2*st.clientHeight)+'px'; const t = Math.round(Math.abs(ang))+'°'; if (gl.textContent !== t) gl.textContent = t; }
+    else gl.hidden = true;
+  } else gl.hidden = true;
+  // ergonomics
+  const trunk = Math.round(PH.lean*1.22);
+  const col = trunk < 20 ? 'var(--good)' : trunk < 40 ? 'var(--warn)' : 'var(--bad)';
+  const hip = Math.round(.935*physio.k*100);
+  const tip = PH.walking ? 'Moving to the patient.' : handMode()==='rest' ? 'Hands off — observing.' : trunk < 20 ? 'Upright trunk — good body mechanics.' : trunk < 40 ? 'Moderate trunk flexion. Try raising the plinth or a walk stance with knees bent.' : 'High trunk flexion. Raise the plinth, step closer or bend your knees.';
+  setHTML('hudErgoCard', `<div><span class="dot" style="background:${col}"></span><span class="big">Trunk flexion ${trunk}°</span></div><div class="note" style="margin-top:4px">Plinth ${Math.round(S.plinthH*100)} cm · your hip ≈ ${hip} cm · ${esc(PH.walking ? 'walking into position' : stanceName(PH.stanceT))}</div><div class="note" style="margin-top:2px">${esc(tip)}</div>`);
+  // angle readout
+  const av = Math.round(S.playing && S.mode!=='mmt' ? ang : S.angle) + '°';
+  const angleVal = $('#angleVal'); if (angleVal.textContent !== av) angleVal.textContent = av;
+}
+const stanceName = s => ({neutral:'upright stance', walk:'walk stance', squat:'wide base, knees bent', kneel:'kneeling', kneelLow:'kneeling, sitting back'})[s] || s;
+
+/* =====================================================================
+   CAMERA
+   ===================================================================== */
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flyTo(pos, target, dur=.7){ if (REDUCED) dur = .01; camAnim = {p0:camera.position.clone(), t0:controls.target.clone(), p1:pos.clone(), t1:target.clone(), t:0, dur}; }
+function focusPoint(){ const T = curTest(); if (lastInfo) return lastInfo.pivot.clone(); return (T.joint==='trunk'?patient.J.lumbar:patient.J[T.joint]).getWorldPosition(new V()); }
+function setView(v){
+  const t = new V(0, S.plinthH + .1, 0);
+  const views = { front:[.3,1.6,3.0], back:[.3,1.6,-3.0], head:[3.0,1.6,.4], foot:[-3.0,1.6,.4], top:[.01,3.8,.35] };
+  if (v==='focus') { const f = focusPoint(); const d = camera.position.clone().sub(controls.target).normalize(); flyTo(f.clone().addScaledVector(d, 1.25), f); return; }
+  flyTo(new V(...views[v]), t);
+}
+function drillCamera(T){
+  if (S.drill.view==='free') return;
+  const info = measureInfo(T); if (!info) { setView('focus'); return; }
+  let ax = info.axis.clone();
+  const limb = info.pivot.clone().sub(patient.J.lumbar.getWorldPosition(new V()));
+  if (ax.dot(limb) < 0 && T.joint!=='neck') ax.negate();
+  if (S.drill.view==='random') ax.applyAxisAngle(AY, (Math.random()<.5?-1:1)*(25+Math.random()*25)*DEG).add(new V(0, .35+Math.random()*.4, 0));
+  else ax.add(new V(0, .12, 0));
+  if (ax.y < .05) ax.y = .05; ax.normalize();
+  flyTo(info.pivot.clone().addScaledVector(ax, 1.35), info.pivot.clone(), .5);
+}
+
+/* =====================================================================
+   UI: ASSESS
+   ===================================================================== */
+function fillSelects(){
+  const regions = [...new Set(MOVES.map(m=>m.region))];
+  $('#moveSel').innerHTML = regions.map(r => `<optgroup label="${esc(r)}">${MOVES.filter(m=>m.region===r).map(m=>`<option value="${m.id}">${esc(m.label)}</option>`).join('')}</optgroup>`).join('');
+  $('#lenSel').innerHTML = LEN.map(l=>`<option value="${l.id}">${esc(l.label)}</option>`).join('');
+  $('#gradeChips').innerHTML = OXFORD.map(g=>`<button class="chip" data-v="${g[0]}">${g[0]}</button>`).join('');
+  $('#endFeel').innerHTML = END_FEELS.map(e=>`<button class="chip" data-v="${e}">${e}</button>`).join('');
+  $('#lenFind').innerHTML = ['Normal length','Shortened','Excessive length'].map(e=>`<button class="chip" data-v="${e}">${e}</button>`).join('');
+  const segOpts = SEG_CHOICES.map(s=>`<option value="${s}">${esc(segLabel(s))}</option>`).join('');
+  $('#cLseg').innerHTML = segOpts; $('#cRseg').innerHTML = segOpts;
+  const hts = []; for (let h=150; h<=200; h+=1) hts.push(`<option value="${h/100}">${h} cm</option>`);
+  $('#ptH').innerHTML = hts.join(''); $('#phH').innerHTML = hts.join('');
+  const jn = {lumbar:'Lumbar spine', thorax:'Thoracic spine', neck:'Neck'};
+  $('#poseJoint').innerHTML = JOINTS.map(j => `<option value="${j}">${jn[j] || ((j.endsWith('L')?'Left ':'Right ') + j.slice(0,-1))}</option>`).join('');
+  $('#drillRegions').innerHTML = [...new Set(MOVES.filter(m=>!m.noGonio).map(m=>m.region))].map(r=>`<button class="chip on" data-v="${esc(r)}">${esc(r)}</button>`).join('');
+}
+function defaultAngle(T){
+  const e = T.e;
+  if (S.mode==='mmt') return e.mmt ?? Math.round(e.max/2);
+  if (T.isLen) return e.start;
+  if (e.start != null) return e.start;
+  return S.mode==='prom' ? Math.round(e.max*.75) : e.max;
+}
+function onTestChange(keepAngle){
+  S.edits = {}; S.reveal = false; S.grade = null; S.endFeel = null; S.lenFind = null; S.resisting = false;
+  const T = curTest(); if (!keepAngle) S.angle = defaultAngle(T);
+  $('#estIn').value = ''; $('#estOut').innerHTML = '';
+  syncUI(); markDirty();
+}
+function syncUI(){
+  const T = curTest();
+  $$('#modeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v===S.mode));
+  $('#moveWrap').hidden = S.mode==='length'; $('#lenWrap').hidden = S.mode!=='length';
+  $('#moveSel').value = S.moveId; $('#lenSel').value = S.lenId;
+  $$('#sideSeg button').forEach(b=>{ b.classList.toggle('on', b.dataset.v===S.side); b.disabled = !T.sided; });
+  const lo = T.min, hi = T.isLen ? T.max : Math.max(T.max + Math.round(T.max*.1), T.max+5);
+  S.angle = clamp(S.angle, lo, hi);
+  const ang = $('#angle'); ang.min = lo; ang.max = hi; ang.value = S.angle;
+  $('#rnMin').textContent = lo+'°'; $('#rnMax').textContent = hi+'°';
+  $('#rnNorm').textContent = T.isLen ? '' : `normal 0–${T.normalMax}°`;
+  $('#angleLbl').textContent = S.mode==='mmt' ? 'Test position' : T.sliderLabel;
+  const e = T.e;
+  let meta = `Patient: ${POSTURE_NAMES[T.posture]}${S.posture?' (manual)':''}`;
+  if (S.mode==='mmt') meta += `. Grades 0–2 are normally tested with gravity eliminated.`;
+  else if (!T.isLen) meta += ` · normal ROM 0–${e.max}°`;
+  if (T.noGonio) meta += ' · usually measured with tape/inclinometer, so no goniometer shown';
+  $('#testMeta').textContent = meta;
+  $('#gonioChk').checked = S.gonio; $('#gonioChk').disabled = S.mode==='prom' || S.mode==='mmt' || T.noGonio;
+  $('#promCard').hidden = S.mode!=='prom'; $('#mmtCard').hidden = S.mode!=='mmt'; $('#lenCard').hidden = S.mode!=='length';
+  $('#playBtn').textContent = S.mode==='mmt' ? (S.resisting ? '■ Stop resistance' : '▶ Apply resistance') : (S.playing ? '■ Stop' : '▶ Perform movement');
+  $('#resistBtn').textContent = S.resisting ? 'Stop resistance' : 'Apply resistance';
+  $('#endFeelNote').textContent = e.endFeel ? `Typical normal end-feel: ${e.endFeel}.` : '';
+  $$('#endFeel .chip').forEach(c=>c.classList.toggle('on', c.dataset.v===S.endFeel));
+  $$('#gradeChips .chip').forEach(c=>c.classList.toggle('on', c.dataset.v===S.grade));
+  $('#gradeNote').textContent = S.grade!=null ? `Grade ${S.grade}: ${OXFORD[+S.grade][1]}.` : 'Pick the grade you\'d award.';
+  $('#mmtNote').textContent = S.mode==='mmt' ? `Stabilise proximally, resist distally (${segLabel(T.hold.move[0]).toLowerCase()}), against the direction of ${e.motion===-1?'extension':'the movement'}. Patient: “hold, don't let me move you.”` : '';
+  if (T.isLen) $('#lenRef').textContent = T.e.ref;
+  $$('#lenFind .chip').forEach(c=>c.classList.toggle('on', c.dataset.v===S.lenFind));
+  // scene tab
+  $('#plinthH').value = Math.round(S.plinthH*100); $('#plinthVal').textContent = Math.round(S.plinthH*100)+' cm';
+  $('#ptH').value = String(S.ptH); $('#phH').value = String(S.phH);
+  $('#postureSel').value = S.posture;
+  $('#stanceSel').value = S.physio.stance; $('#sideSel').value = S.physio.side; $('#handsSel').value = S.physio.hands;
+  $('#customHands').hidden = S.physio.hands!=='custom';
+  $('#cLseg').value = S.physio.custom.L.seg; $('#cRseg').value = S.physio.custom.R.seg;
+  $('#cLt').value = Math.round(S.physio.custom.L.t*100); $('#cRt').value = Math.round(S.physio.custom.R.t*100);
+  $('#alongR').value = Math.round(S.physio.along*100); $('#outR').value = Math.round(S.physio.out*100);
+  $('#ghostChk').checked = S.physio.ghost;
+  renderPoseSliders();
+}
+const POSE_COMPS = {
+  spine:[['flex','Flexion (+) / extension (−)',-45,80],['abd','Side flexion R (+) / L (−)',-45,45],['rot','Rotation R (+) / L (−)',-80,80]],
+  shoulder:[['flex','Flexion (+) / extension (−)',-60,180],['abd','Abduction (+) / adduction (−)',-40,180],['rot','Internal (+) / external (−) rotation',-90,80]],
+  hip:[['flex','Flexion (+) / extension (−)',-30,130],['abd','Abduction (+) / adduction (−)',-35,50],['rot','Internal (+) / external (−) rotation',-50,50]],
+  elbow:[['flex','Flexion',0,150],['rot','Pronation (+) / supination (−)',-90,90]],
+  wrist:[['flex','Flexion (+) / extension (−)',-80,85],['abd','Radial (+) / ulnar (−) deviation',-35,25]],
+  knee:[['flex','Flexion',0,150]],
+  ankle:[['flex','Dorsiflexion (+) / plantarflexion (−)',-50,30],['abd','Inversion (+) / eversion (−)',-20,35]],
+};
+function renderPoseSliders(){
+  const j = $('#poseJoint').value || 'shoulderR'; const kind = KIND[j][0]; const T = curTest();
+  const pose = patient.pose[j] || {flex:0,abd:0,rot:0};
+  $('#poseSliders').innerHTML = POSE_COMPS[kind].map(([c,l,lo,hi]) => {
+    const locked = (T.joint===j || (T.joint==='trunk' && (j==='lumbar'||j==='thorax'))) && T.comp===c;
+    const v = Math.round(pose[c]);
+    return `<div class="lbl" style="display:flex;justify-content:space-between"><span>${l}</span><span class="val" style="font-size:12px" data-pv="${c}">${v}°</span></div><input type="range" data-pc="${c}" min="${lo}" max="${hi}" value="${v}" ${locked?'disabled title="Controlled by the joint-angle slider"':''}>`;
+  }).join('');
+}
+
+/* =====================================================================
+   EVENTS
+   ===================================================================== */
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#tabs button').forEach(x=>x.classList.toggle('on', x===b)); $$('.panel').forEach(p=>p.classList.toggle('on', p.id==='tab-'+b.dataset.t)); if (b.dataset.t==='scene') renderPoseSliders(); });
+$('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (S.drill.active) stopDrill(); S.mode = b.dataset.v; S.playing = false; onTestChange(); });
+$('#moveSel').addEventListener('change', e => { S.moveId = e.target.value; S.playing = false; onTestChange(); });
+$('#lenSel').addEventListener('change', e => { S.lenId = e.target.value; S.playing = false; onTestChange(); });
+$('#sideSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.side = b.dataset.v; onTestChange(true); });
+$('#angle').addEventListener('input', e => { S.angle = +e.target.value; S.playing = false; S.reveal = false; $('#estOut').innerHTML = ''; syncUIlite(); });
+$('#angle').addEventListener('change', () => { markDirty(); });
+function syncUIlite(){ $('#playBtn').textContent = S.mode==='mmt' ? (S.resisting ? '■ Stop resistance' : '▶ Apply resistance') : (S.playing ? '■ Stop' : '▶ Perform movement'); }
+$('#playBtn').addEventListener('click', () => {
+  if (S.mode==='mmt') { S.resisting = !S.resisting; syncUI(); return; }
+  S.playing = !S.playing; S.phase = 0; if (!S.playing) markDirty(); syncUIlite();
+});
+$('#resistBtn').addEventListener('click', () => { S.resisting = !S.resisting; syncUI(); });
+$('#speed').addEventListener('input', e => { S.speed = +e.target.value; });
+$('#gonioChk').addEventListener('change', e => { S.gonio = e.target.checked; markDirty(); });
+$('#focusBtn').addEventListener('click', () => setView('focus'));
+$('#resetTestBtn').addEventListener('click', () => { S.playing = false; onTestChange(); });
+$('#estBtn').addEventListener('click', checkEstimate);
+$('#estIn').addEventListener('keydown', e => { if (e.key==='Enter') checkEstimate(); });
+function checkEstimate(){
+  const v = parseFloat($('#estIn').value); if (isNaN(v)) return;
+  const actual = Math.round(S.angle), err = Math.round(v - actual), a = Math.abs(err);
+  const cls = a <= 5 ? 'good' : a <= 10 ? 'warn' : 'bad';
+  $('#estOut').innerHTML = `<div class="result ${cls}">Actual <b>${actual}°</b> · you said ${Math.round(v)}° (${err>0?'+':''}${err}°)${a<=5?' — spot on.':a<=10?' — close.':' — keep practising.'}</div>`;
+  S.reveal = true; markDirty();
+}
+$('#endFeel').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; S.endFeel = S.endFeel===c.dataset.v ? null : c.dataset.v; syncUI(); });
+$('#gradeChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; S.grade = S.grade===c.dataset.v ? null : c.dataset.v; syncUI(); });
+$('#lenFind').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; S.lenFind = S.lenFind===c.dataset.v ? null : c.dataset.v; syncUI(); });
+$('#views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.view); });
+
+// scene
+$('#plinthH').addEventListener('input', e => { S.plinthH = e.target.value/100; $('#plinthVal').textContent = e.target.value+' cm'; markDirty(); });
+$('#ptH').addEventListener('change', e => { S.ptH = +e.target.value; patient.setScale(S.ptH/1.75); markDirty(); });
+$('#phH').addEventListener('change', e => { S.phH = +e.target.value; physio.setScale(S.phH/1.75); markDirty(); });
+$('#postureSel').addEventListener('change', e => { S.posture = e.target.value; syncUI(); markDirty(); });
+$('#stanceSel').addEventListener('change', e => { S.physio.stance = e.target.value; markDirty(); });
+$('#sideSel').addEventListener('change', e => { S.physio.side = e.target.value; markDirty(); });
+$('#handsSel').addEventListener('change', e => { S.physio.hands = e.target.value; $('#customHands').hidden = e.target.value!=='custom'; markDirty(); });
+for (const s of ['L','R']) {
+  $('#c'+s+'seg').addEventListener('change', e => { S.physio.custom[s].seg = e.target.value; markDirty(); });
+  $('#c'+s+'t').addEventListener('input', e => { S.physio.custom[s].t = e.target.value/100; });
+  $('#c'+s+'t').addEventListener('change', () => markDirty());
+}
+$('#alongR').addEventListener('input', e => { S.physio.along = e.target.value/100; markDirty(); });
+$('#outR').addEventListener('input', e => { S.physio.out = e.target.value/100; markDirty(); });
+$('#ghostChk').addEventListener('change', e => { S.physio.ghost = e.target.checked; physio.setGhost(e.target.checked || S.drill.active); });
+$('#poseJoint').addEventListener('change', renderPoseSliders);
+$('#poseSliders').addEventListener('input', e => {
+  const c = e.target.dataset.pc; if (!c) return; const j = $('#poseJoint').value;
+  (S.edits[j] = S.edits[j] || {})[c] = +e.target.value;
+  const lab = $(`#poseSliders [data-pv="${c}"]`); if (lab) lab.textContent = e.target.value+'°';
+});
+$('#poseSliders').addEventListener('change', () => markDirty());
+$('#clearEdits').addEventListener('click', () => { S.edits = {}; markDirty(); setTimeout(renderPoseSliders, 50); });
+
+/* =====================================================================
+   DRILL
+   ===================================================================== */
+$('#drillRegions').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; const r = c.dataset.v; if (S.drill.regions.has(r)) { if (S.drill.regions.size>1) S.drill.regions.delete(r); } else S.drill.regions.add(r); $$('#drillRegions .chip').forEach(x=>x.classList.toggle('on', S.drill.regions.has(x.dataset.v))); });
+$('#drillView').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.drill.view = b.dataset.v; $$('#drillView button').forEach(x=>x.classList.toggle('on', x===b)); });
+$('#drillStart').addEventListener('click', startDrill);
+$('#drillStop').addEventListener('click', stopDrill);
+$('#drillGo').addEventListener('click', drillEnter);
+$('#drillIn').addEventListener('keydown', e => { if (e.key==='Enter') { e.preventDefault(); drillEnter(); } });
+function startDrill(){
+  S.drill.prevMode = S.mode; S.drill.active = true; S.playing = false; S.resisting = false;
+  $('#drillStart').hidden = true; $('#drillStop').hidden = false; $('#drillBox').hidden = false;
+  physio.setGhost(true); $('#hudErgo').hidden = true; drillNext();
+}
+function stopDrill(){
+  S.drill.active = false; $('#drillStart').hidden = false; $('#drillStop').hidden = true; $('#drillBox').hidden = true;
+  physio.setGhost(S.physio.ghost); $('#hudErgo').hidden = false; S.mode = S.drill.prevMode || 'arom'; onTestChange();
+}
+function drillNext(){
+  const pool = MOVES.filter(m => !m.noGonio && m.motion !== -1 && S.drill.regions.has(m.region));
+  const m = pick(pool.length ? pool : MOVES.filter(x=>!x.noGonio && x.motion!==-1));
+  const side = m.sided===false ? 'R' : pick(['L','R']);
+  const angle = Math.round((m.min||0) + (.12 + .88*Math.random())*(m.max - (m.min||0)));
+  S.drill.item = {moveId:m.id, side, angle}; S.drill.answered = false;
+  S.mode = 'prom';
+  S.moveId = m.id; S.side = side; S.angle = angle; S.posture = ''; S.edits = {}; S.reveal = false;
+  syncUI(); markDirty();
+  const T = curTest();
+  $('#drillQ').textContent = `${T.label} — how many degrees?`;
+  $('#drillR').innerHTML = ''; const inp = $('#drillIn'); inp.value = ''; inp.disabled = false; $('#drillGo').textContent = 'Check';
+  setTimeout(()=>inp.focus({preventScroll:true}), 30);
+  S.drill.needCam = true; S.drill.shownAt = performance.now();
+}
+function drillEnter(){
+  if (!S.drill.active) return;
+  if (S.drill.answered) { drillNext(); return; }
+  const v = parseFloat($('#drillIn').value); if (isNaN(v)) return;
+  const actual = S.drill.item.angle, err = Math.round(v - actual), a = Math.abs(err);
+  const st = S.drill.stats; st.n++; st.sum += a; if (a<=5) st.w5++; if (a<=10) { st.w10++; st.streak++; st.best = Math.max(st.best, st.streak); } else st.streak = 0;
+  S.drill.answered = true; markDirty();
+  const secs = ((performance.now() - S.drill.shownAt)/1000).toFixed(1);
+  const cls = a <= 5 ? 'good' : a <= 10 ? 'warn' : 'bad';
+  $('#drillR').innerHTML = `<div class="result ${cls}" style="margin:0">Actual <b>${actual}°</b> · you said ${Math.round(v)}° (${err>0?'+':''}${err}°) · ${secs}s — press Enter for the next one</div>`;
+  $('#drillGo').textContent = 'Next';
+  S.drill.log.unshift({label:curTest().label, actual, est:Math.round(v), err, cls}); S.drill.log = S.drill.log.slice(0, 12);
+  renderDrillStats();
+}
+function renderDrillStats(){
+  const st = S.drill.stats;
+  $('#dsN').textContent = st.n; $('#dsErr').textContent = st.n ? (st.sum/st.n).toFixed(1)+'°' : '–';
+  $('#ds5').textContent = st.n ? Math.round(st.w5/st.n*100)+'%' : '–'; $('#ds10').textContent = st.n ? Math.round(st.w10/st.n*100)+'%' : '–';
+  $('#dsStreak').textContent = st.streak; $('#dsBest').textContent = st.best;
+  $('#drillLog').innerHTML = S.drill.log.map(l => `<div class="item"><div class="txt">${esc(l.label)}<div class="note" style="margin:2px 0 0">actual ${l.actual}° · you ${l.est}°</div></div><span class="chip sm ${l.cls==='good'?'on':''}" style="${l.cls==='bad'?'color:var(--bad)':l.cls==='warn'?'color:var(--warn)':''}">${l.err>0?'+':''}${l.err}°</span></div>`).join('');
+}
+
+/* =====================================================================
+   EXAM: IMPORT, TASKS, CRITERIA
+   ===================================================================== */
+function makeSync(localKey, docPath, init){
+  const st = {data:init, ref:null, writing:false, pending:false, timer:null};
+  st.loadLocal = () => { try { const t = localStorage.getItem(localKey); if (t) { const d = JSON.parse(t); if (d && typeof d==='object') Object.assign(st.data, d); } } catch(e){} };
+  st.persist = () => { try { localStorage.setItem(localKey, JSON.stringify(st.data)); } catch(e){} if (!st.ref) return; clearTimeout(st.timer); st.timer = setTimeout(st.flush, 700); };
+  st.flush = async () => {
+    if (st.writing) { st.pending = true; return; }
+    st.writing = true; setSync('Saving…');
+    try { await st.ref.set(JSON.parse(JSON.stringify({...st.data, updated:Date.now()}))); setSync('Saved'); }
+    catch(e){ setSync(e && e.code==='invalid_argument' ? 'Read-only' : e && e.code==='quota_exceeded' ? 'Storage full' : 'Saved on this device'); }
+    st.writing = false; if (st.pending) { st.pending = false; st.flush(); }
+  };
+  st.attach = async db => {
+    const ref = db.doc(docPath);
+    const snap = await Promise.race([ref.get(), new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}), 10000))]);
+    st.ref = ref;
+    if (snap.exists) { const d = JSON.parse(JSON.stringify(snap.data() || {})); delete d.updated; Object.assign(st.data, d); try { localStorage.setItem(localKey, JSON.stringify(st.data)); } catch(e){} return true; }
+    if (Object.values(st.data).some(v => Array.isArray(v) && v.length)) st.flush();
+    return false;
+  };
+  return st;
+}
+const store = makeSync('physioSkillsSim.v1', 'sim/workspace', {tasks:[], criteria:[]});
+const run = { running:false, start:0, acc:0, ticks:{} };
+let impTarget = 'tasks';
+function setSync(t){ $('#sync').textContent = t; }
+const loadLocal = () => store.loadLocal();
+const persist = () => store.persist();
+async function initDb(){
+  try {
+    for (let i=0; i<30 && !(window.claude && window.claude.use); i++) await new Promise(r=>setTimeout(r,100));
+    if (!window.claude || !window.claude.use) { setSync('Saved on this device'); return; }
+    const db = await window.claude.use('db'); if (!db) { setSync('Saved on this device'); return; }
+    const res = await Promise.allSettled([store.attach(db), vstore.attach(db)]);
+    renderTasks(); renderCriteria(); renderVivaSetup();
+    setSync(res.every(r => r.status==='fulfilled') ? 'Synced' : 'Saved on this device');
+  } catch(e){ setSync('Saved on this device'); }
+}
+
+// ---- parsing
+function splitMarks(t){
+  const pats = [/[\(\[]\s*(\d+(?:\.\d+)?)\s*(?:marks?|pts?|points?)?\s*[\)\]]\s*$/i, /\s[-–—:]?\s*(\d+(?:\.\d+)?)\s*(?:marks?|pts?|points?)\s*$/i, /\s\/\s*(\d+(?:\.\d+)?)\s*$/];
+  for (const p of pats) { const m = t.match(p); if (m) return {text:t.slice(0, m.index).trim().replace(/[-–—:]\s*$/,'').trim(), marks:parseFloat(m[1])}; }
+  return {text:t, marks:null};
+}
+function parseLines(text){
+  const out = []; let section = '';
+  const BUL = /^([-*•▪◦·–]|\(?\d{1,2}[.)]|\(?[a-zA-Z][.)]|\[ ?[xX ]?\])\s+/;
+  const allLines = text.replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const hasBullets = allLines.filter(x=>BUL.test(x)).length >= 2;
+  for (const raw of text.replace(/\r/g,'').split('\n')) {
+    let l = raw.replace(/\t/g,' ').trim(); if (!l) continue;
+    if (/^page \d+( of \d+)?$/i.test(l)) continue;
+    const md = /^#{1,6}\s+/.test(l);
+    const bulleted = /^([-*•▪◦·–]|\(?\d{1,2}[.)]|\(?[a-zA-Z][.)]|\[ ?[xX ]?\])\s+/.test(l);
+    const colonHead = /:$/.test(l) && l.length < 80 && !bulleted;
+    const capsHead = !bulleted && l.length < 60 && l === l.toUpperCase() && /[A-Z]{3}/.test(l) && !/\d+\s*marks?/i.test(l);
+    const plainHead = hasBullets && !bulleted && l.length < 70 && !/[.;,]$/.test(l) && splitMarks(l).marks === null;
+    if (md || colonHead || capsHead || plainHead) { section = l.replace(/^#+\s*/,'').replace(/:$/,'').trim(); continue; }
+    l = l.replace(/^([-*•▪◦·–]|\(?\d{1,2}[.)]|\(?[a-zA-Z][.)]|\[ ?[xX ]?\])\s+/, '');
+    const {text:t, marks} = splitMarks(l);
+    if (t) out.push({section, text:t, marks});
+  }
+  return out;
+}
+function parseCSV(text){
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i=0;i<text.length;i++){ const ch = text[i];
+    if (q) { if (ch==='"') { if (text[i+1]==='"') { cell+='"'; i++; } else q = false; } else cell += ch; }
+    else if (ch==='"') q = true; else if (ch===',') { row.push(cell); cell=''; } else if (ch==='\n') { row.push(cell); rows.push(row); row=[]; cell=''; } else if (ch!=='\r') cell += ch; }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  const clean = rows.filter(r => r.some(c => c.trim()));
+  if (!clean.length) return [];
+  const head = clean[0].map(c => c.trim().toLowerCase());
+  const find = re => head.findIndex(h => re.test(h));
+  let ti = find(/criteri|item|task|descr|skill|text|statement/), mi = find(/mark|point|score|weight/), si = find(/section|categor|domain|group|area|component/);
+  const hasHead = ti >= 0 || mi >= 0 || si >= 0;
+  if (ti < 0) ti = clean[0].findIndex((c,i)=>i!==mi && i!==si);
+  return (hasHead ? clean.slice(1) : clean).map(r => ({section:si>=0?(r[si]||'').trim():'', text:(r[ti]||'').trim(), marks:mi>=0 && r[mi] && !isNaN(parseFloat(r[mi])) ? parseFloat(r[mi]) : null})).filter(x=>x.text);
+}
+function parseJSON(text){
+  const d = JSON.parse(text); const arr = Array.isArray(d) ? d : (d.items || d.criteria || d.tasks || []);
+  return arr.map(x => typeof x==='string' ? {section:'', text:x, marks:null} : {section:x.section||x.category||'', text:x.text||x.item||x.criterion||x.task||x.description||'', marks:x.marks ?? x.points ?? null}).filter(x=>x.text);
+}
+function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load '+src)); document.head.appendChild(s); }); }
+async function pdfText(file){
+  const V3 = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  if (!window.pdfjsLib) { await loadScript(V3+'pdf.worker.min.js'); await loadScript(V3+'pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = V3+'pdf.worker.min.js'; }
+  const pdf = await window.pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  let out = '';
+  for (let i=1;i<=pdf.numPages;i++) {
+    const tc = await (await pdf.getPage(i)).getTextContent(); let lastY = null;
+    for (const it of tc.items) { if (!('str' in it)) continue; const y = it.transform[5];
+      if (lastY !== null && Math.abs(y - lastY) > 3 && !out.endsWith('\n')) out += '\n';
+      out += it.str; if (it.hasEOL) out += '\n'; lastY = y; }
+    out += '\n';
+  }
+  return out;
+}
+async function docxText(file){
+  if (!window.mammoth) { try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js'); } catch(e) { await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js'); } }
+  const r = await window.mammoth.extractRawText({arrayBuffer: await file.arrayBuffer()}); return r.value;
+}
+let fileItems = null;
+$('#impTarget').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; impTarget = b.dataset.v; $$('#impTarget button').forEach(x=>x.classList.toggle('on', x===b)); });
+$('#impFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return; const n = f.name.toLowerCase();
+  $('#impOut').innerHTML = `<p class="note">Reading ${esc(f.name)}…</p>`;
+  try {
+    let text;
+    if (n.endsWith('.pdf')) text = await pdfText(f); else if (n.endsWith('.docx')) text = await docxText(f); else text = await f.text();
+    if (n.endsWith('.csv')) { fileItems = parseCSV(text); $('#impText').value = fileItems.map(x=>(x.section?`[${x.section}] `:'')+x.text+(x.marks!=null?` (${x.marks} marks)`:'')).join('\n'); }
+    else if (n.endsWith('.json')) { fileItems = parseJSON(text); $('#impText').value = fileItems.map(x=>x.text+(x.marks!=null?` (${x.marks} marks)`:'')).join('\n'); }
+    else { fileItems = null; $('#impText').value = text.replace(/\n{3,}/g,'\n\n').trim(); }
+    $('#impOut').innerHTML = `<p class="note">Loaded into the box below — tidy anything you like, then press <b>Add items</b>.</p>`;
+  } catch(err) {
+    $('#impOut').innerHTML = `<div class="result bad">Couldn't read that file here. Copy its text and paste it into the box instead.</div>`;
+  }
+  e.target.value = '';
+});
+$('#impText').addEventListener('input', () => { fileItems = null; });
+$('#impBtn').addEventListener('click', () => {
+  const text = $('#impText').value; let items = fileItems || parseLines(text);
+  // strip [section] prefixes that came from CSV preview edits
+  items = items.map(x => { const m = x.text.match(/^\[(.+?)\]\s*(.*)$/); return m ? {...x, section:m[1], text:m[2]} : x; });
+  if (!items.length) { $('#impOut').innerHTML = `<div class="result warn">Nothing to add yet — paste or upload some text first.</div>`; return; }
+  const list = impTarget==='tasks' ? store.data.tasks : store.data.criteria;
+  if ($('#impReplace').checked) list.length = 0;
+  for (const x of items) list.push(impTarget==='tasks' ? {id:uid(), section:x.section, text:x.text} : {id:uid(), section:x.section, text:x.text, marks:x.marks ?? 1});
+  persist(); renderTasks(); renderCriteria();
+  const n = items.length, noun = impTarget==='tasks' ? (n===1?'task':'tasks') : (n===1?'criterion':'criteria');
+  $('#impOut').innerHTML = `<div class="result good">Added ${n} ${noun}.</div>`;
+  $('#impText').value = ''; fileItems = null;
+});
+
+// ---- detection of a task's technique
+const JOINT_WORDS = [[/shoulder|glenohumeral/i,'sh'],[/elbow/i,'el'],[/forearm|radio-?ulnar/i,'fa'],[/wrist/i,'wr'],[/\bhip/i,'hip'],[/\bknee/i,'kn'],[/ankle|talocrural|subtalar|\bfoot\b/i,'an'],[/cervical|\bneck/i,'cx'],[/trunk|lumbar|thoracic|spine/i,'tr']];
+const MOVE_WORDS = [[/lateral flexion|side ?flexion|side ?bend/i,'lat'],[/internal rot|medial rot/i,'ir'],[/\bIR\b/,'ir'],[/external rot|lateral rot/i,'er'],[/\bER\b/,'er'],[/dorsi ?flex/i,'df'],[/plantar ?flex/i,'pf'],[/flexion|flexor|\bflex\b/i,'flex'],[/extension|extensor|\bext\b/i,'ext'],[/abduct|\babd\b/i,'abd'],[/adduct/i,'add'],[/pronation/i,'pron'],[/supination/i,'sup'],[/radial dev/i,'rd'],[/ulnar dev/i,'ud'],[/inversion/i,'inv'],[/eversion/i,'ev'],[/rotation/i,'rot']];
+const MUSCLE_MMT = [[/quadriceps|quads|vastus/i,'kn-ext'],[/hamstring/i,'kn-flex'],[/glut(eus)?\s*med/i,'hip-abd'],[/glut(eus)?\s*max/i,'hip-ext'],[/iliopsoas|psoas|hip flexors?/i,'hip-flex'],[/adductor/i,'hip-add'],[/deltoid|supraspinatus/i,'sh-abd'],[/infraspinatus|teres minor/i,'sh-er'],[/subscapularis/i,'sh-ir'],[/biceps|brachialis/i,'el-flex'],[/triceps/i,'el-ext'],[/tibialis anterior/i,'an-df'],[/gastrocnemius|soleus|calf/i,'an-pf'],[/tibialis posterior/i,'an-inv'],[/peroneus|fibularis/i,'an-ev'],[/pronator/i,'fa-pron'],[/supinator/i,'fa-sup']];
+const LEN_WORDS = [[/90\s*\/\s*90|active knee ext|passive knee ext/i,'len-9090'],[/hamstring|straight leg|\bSLR\b/i,'len-slr'],[/rectus femoris.*thomas|thomas.*rectus/i,'len-thomas-rf'],[/rectus femoris|prone knee bend|\bely'?s?\b/i,'len-pkb'],[/thomas|hip flexor|iliopsoas|psoas/i,'len-thomas'],[/gastroc/i,'len-gastroc'],[/soleus/i,'len-soleus'],[/ober|\bITB\b|iliotibial|\bTFL\b|tensor fasc/i,'len-ober'],[/adductor/i,'len-add'],[/latissimus|\blats?\b/i,'len-lat']];
+function detect(text){
+  const t = ' '+text+' ';
+  let mode = /\bA\s?-?ROM\b|active range/i.test(t) ? 'arom' : /\bP\s?-?ROM\b|passive range/i.test(t) ? 'prom' : /\bMMT\b|manual muscle|muscle test|oxford|strength/i.test(t) ? 'mmt' : /muscle length|length test|\bthomas\b|\bober\b|\bSLR\b|straight leg raise|90\s*\/\s*90|prone knee bend/i.test(t) ? 'length' : null;
+  const side = (/\b(left|lt)\b/i.test(t) || /\bL\b/.test(t)) ? 'L' : (/\b(right|rt)\b/i.test(t) || /\bR\b/.test(t)) ? 'R' : null;
+  if (mode==='length') { const m = LEN_WORDS.find(([re]) => re.test(t)); return m ? {mode, lenId:m[1], side} : {mode, side}; }
+  let jw = JOINT_WORDS.find(([re]) => re.test(t)); const mw = MOVE_WORDS.find(([re]) => re.test(t));
+  let moveId = null;
+  if (jw && mw) {
+    let mv = mw[1]; if (jw[1]==='an' && mv==='flex') mv = /plantar/i.test(t)?'pf':'df';
+    if ((jw[1]==='cx'||jw[1]==='tr') && (mv==='ir'||mv==='er')) mv = 'rot';
+    if (jw[1]==='el' && (mv==='pron'||mv==='sup')) jw = [null,'fa'];
+    const id = `${jw[1]}-${mv}`; if (MOVES.find(m=>m.id===id)) moveId = id;
+    else if (mv==='add' && jw[1]==='hip') moveId = 'hip-add';
+  }
+  if (!moveId) { const mm = MUSCLE_MMT.find(([re]) => re.test(t)); if (mm) { moveId = mm[1]; mode = mode || 'mmt'; } }
+  if (!mode && !moveId) return null;
+  return {mode: mode || 'arom', moveId, side};
+}
+function detectLabel(d){
+  if (!d) return '';
+  const m = MODE_NAMES[d.mode] === 'LENGTH' ? 'Muscle length' : MODE_NAMES[d.mode];
+  const what = d.lenId ? LEN.find(l=>l.id===d.lenId).label : d.moveId ? MOVES.find(x=>x.id===d.moveId).label : '';
+  return [m, (d.side?(d.side==='L'?'L ':'R '):'') + what].filter(Boolean).join(' · ');
+}
+
+// ---- snapshots
+function snapshot(){
+  return { mode:S.mode, moveId:S.moveId, lenId:S.lenId, side:S.side, angle:S.angle, posture:S.posture, plinthH:S.plinthH, ptH:S.ptH, phH:S.phH, gonio:S.gonio,
+    physio:JSON.parse(JSON.stringify(S.physio)), edits:JSON.parse(JSON.stringify(S.edits)), cam:{p:camera.position.toArray().map(v=>+v.toFixed(3)), t:controls.target.toArray().map(v=>+v.toFixed(3))} };
+}
+function applySnapshot(sn){
+  if (S.drill.active) stopDrill();
+  Object.assign(S, {mode:sn.mode, moveId:sn.moveId, lenId:sn.lenId, side:sn.side, posture:sn.posture||'', plinthH:sn.plinthH, ptH:sn.ptH||S.ptH, phH:sn.phH||S.phH, gonio:sn.gonio!==false, playing:false});
+  S.physio = Object.assign(S.physio, JSON.parse(JSON.stringify(sn.physio||{})));
+  patient.setScale(S.ptH/1.75); physio.setScale(S.phH/1.75); physio.setGhost(!!S.physio.ghost);
+  onTestChange(true); S.angle = sn.angle; S.edits = JSON.parse(JSON.stringify(sn.edits||{})); syncUI(); markDirty();
+  if (sn.cam) flyTo(new V(...sn.cam.p), new V(...sn.cam.t));
+}
+function loadTask(t){
+  if (t.snap) { applySnapshot(t.snap); return; }
+  const d = detect(t.text); if (!d) return;
+  if (S.drill.active) stopDrill();
+  S.mode = d.mode; if (d.moveId) S.moveId = d.moveId; if (d.lenId) S.lenId = d.lenId; if (d.side) S.side = d.side;
+  S.posture = ''; S.playing = false;
+  onTestChange(); setTimeout(()=>setView('focus'), 60);
+}
+
+function renderTasks(){
+  const L = store.data.tasks; const el = $('#taskList');
+  if (!L.length) { el.innerHTML = `<div class="empty">No tasks yet. Import your exam tasks above.</div>`; return; }
+  let html = '', sec = null;
+  for (const t of L) {
+    if (t.section !== sec) { sec = t.section; if (sec) html += `<div class="sec">${esc(sec)}</div>`; }
+    const d = detect(t.text);
+    const tag = t.snap ? `<span class="tag saved">Saved setup</span>` : d ? `<span class="tag">${esc(detectLabel(d))}</span>` : '';
+    html += `<div class="item" data-id="${t.id}"><div class="txt"><span class="t" data-edit="task">${esc(t.text)}</span>${tag?'<br>'+tag:''}</div><div class="acts">
+      <button class="iconbtn" data-act="load" title="${t.snap||d?'Load into scene':'Save a setup first, or add a technique word (AROM, PROM, MMT…)'}">▶</button>
+      <button class="iconbtn" data-act="snap" title="Save the current scene to this task">⦿</button>
+      ${t.snap?`<button class="iconbtn" data-act="unsnap" title="Remove saved setup">↺</button>`:''}
+      <button class="iconbtn" data-act="del" title="Delete">✕</button></div></div>`;
+  }
+  el.innerHTML = html;
+}
+$('#taskList').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const id = b.closest('.item').dataset.id; const L = store.data.tasks; const t = L.find(x=>x.id===id); if (!t) return;
+  if (b.dataset.act==='load') loadTask(t);
+  if (b.dataset.act==='snap') { t.snap = snapshot(); persist(); renderTasks(); }
+  if (b.dataset.act==='unsnap') { delete t.snap; persist(); renderTasks(); }
+  if (b.dataset.act==='del') { L.splice(L.indexOf(t),1); persist(); renderTasks(); }
+});
+function wireEdit(container, listGetter, rerender){
+  container.addEventListener('dblclick', e => {
+    const sp = e.target.closest('[data-edit]'); if (!sp) return; sp.contentEditable = 'true'; sp.focus();
+    const done = () => { sp.contentEditable = 'false'; const id = sp.closest('.item').dataset.id; const it = listGetter().find(x=>x.id===id); const v = sp.textContent.trim(); if (it && v && v!==it.text) { it.text = v; persist(); } rerender(); };
+    sp.addEventListener('blur', done, {once:true});
+    sp.addEventListener('keydown', ev => { if (ev.key==='Enter') { ev.preventDefault(); sp.blur(); } });
+  });
+}
+wireEdit($('#taskList'), ()=>store.data.tasks, renderTasks);
+$('#clearTasks').addEventListener('click', e => { if (e.target.dataset.armed) { store.data.tasks = []; persist(); renderTasks(); delete e.target.dataset.armed; e.target.textContent = 'Clear'; } else { e.target.dataset.armed = '1'; e.target.textContent = 'Tap again to clear'; setTimeout(()=>{ delete e.target.dataset.armed; e.target.textContent='Clear'; }, 3000); } });
+$('#clearCrit').addEventListener('click', e => { if (e.target.dataset.armed) { store.data.criteria = []; run.ticks = {}; persist(); renderCriteria(); delete e.target.dataset.armed; e.target.textContent = 'Clear'; } else { e.target.dataset.armed = '1'; e.target.textContent = 'Tap again to clear'; setTimeout(()=>{ delete e.target.dataset.armed; e.target.textContent='Clear'; }, 3000); } });
+
+function renderCriteria(){
+  const L = store.data.criteria; const el = $('#critList');
+  if (!L.length) { el.innerHTML = `<div class="empty">No marking criteria yet. Import them above, then tick them off during a practice run.</div>`; updateScore(); return; }
+  let html = '', sec = null;
+  for (const c of L) {
+    if (c.section !== sec) { sec = c.section; if (sec) html += `<div class="sec">${esc(sec)}</div>`; }
+    const on = !!run.ticks[c.id];
+    html += `<div class="item ${on?'done':''}" data-id="${c.id}"><input type="checkbox" ${on?'checked':''}><div class="txt"><span data-edit="crit">${esc(c.text)}</span></div><span class="mk">${c.marks} mk</span><button class="iconbtn" data-act="del" title="Delete">✕</button></div>`;
+  }
+  el.innerHTML = html; updateScore();
+}
+$('#critList').addEventListener('change', e => { if (e.target.type!=='checkbox') return; const id = e.target.closest('.item').dataset.id; run.ticks[id] = e.target.checked; e.target.closest('.item').classList.toggle('done', e.target.checked); updateScore(); });
+$('#critList').addEventListener('click', e => { const b = e.target.closest('[data-act=del]'); if (!b) return; const id = b.closest('.item').dataset.id; const L = store.data.criteria; const i = L.findIndex(x=>x.id===id); if (i>=0) { L.splice(i,1); delete run.ticks[id]; persist(); renderCriteria(); } });
+wireEdit($('#critList'), ()=>store.data.criteria, renderCriteria);
+function updateScore(){
+  const L = store.data.criteria; const tot = L.reduce((a,c)=>a+(+c.marks||0),0); const got = L.reduce((a,c)=>a+(run.ticks[c.id]?(+c.marks||0):0),0);
+  $('#scoreVal').textContent = `${+got.toFixed(2)} / ${+tot.toFixed(2)}`; $('#scorePct').textContent = tot ? Math.round(got/tot*100)+'%' : '';
+}
+const fmt = ms => { const s = Math.floor(ms/1000); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
+function runElapsed(){ return run.acc + (run.running ? performance.now() - run.start : 0); }
+setInterval(() => {
+  const ms = runElapsed(); const t = fmt(ms); const lim = parseFloat($('#limitMin').value);
+  $('#timerVal').textContent = t; $('#hudTimerVal').textContent = t + (lim ? ' / ' + fmt(lim*60000) : '');
+  const over = lim && ms > lim*60000; $('#timerVal').style.color = over ? 'var(--bad)' : ''; $('#hudTimerVal').style.color = over ? 'var(--bad)' : '';
+}, 250);
+$('#runBtn').addEventListener('click', () => {
+  if (run.running) { run.acc += performance.now() - run.start; run.running = false; }
+  else { run.start = performance.now(); run.running = true; }
+  $('#runBtn').textContent = run.running ? 'Pause' : (run.acc ? 'Resume' : 'Start practice run');
+  $('#hudTimer').hidden = !run.running && !run.acc;
+});
+$('#resetRun').addEventListener('click', () => { run.running = false; run.acc = 0; run.ticks = {}; $('#runBtn').textContent = 'Start practice run'; $('#hudTimer').hidden = true; renderCriteria(); });
+$('#copyRun').addEventListener('click', async e => {
+  const L = store.data.criteria; const tot = L.reduce((a,c)=>a+(+c.marks||0),0), got = L.reduce((a,c)=>a+(run.ticks[c.id]?(+c.marks||0):0),0);
+  let txt = `Practice run — ${got}/${tot}${tot?` (${Math.round(got/tot*100)}%)`:''} · time ${fmt(runElapsed())}\n`; let sec = null;
+  for (const c of L) { if (c.section!==sec) { sec = c.section; if (sec) txt += `\n${sec}\n`; } txt += `${run.ticks[c.id]?'✓':'✗'} ${c.text} (${c.marks})\n`; }
+  try { await navigator.clipboard.writeText(txt); e.target.textContent = 'Copied'; } catch(err) { e.target.textContent = 'Copy blocked'; }
+  setTimeout(()=>e.target.textContent='Copy results', 1600);
+});
+
+/* =====================================================================
+   VIVA ROOM (3D)
+   ===================================================================== */
+const vivaRoom = (function(){
+  const g = new THREE.Group(); g.visible = false; scene.add(g);
+  const wood = mat('#8b6a4c', .55), dark = mat('#30343b', .6), wall = mat('#e4dfd5', .95), white = mat('#f6f5f1', .9);
+  const box = (w,h,d,m,x,y,z,ry=0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), m); b.position.set(x,y,z); b.rotation.y = ry; b.castShadow = b.receiveShadow = true; g.add(b); return b; };
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.4), wall); back.position.set(0, 1.7, -1.75); back.receiveShadow = true; g.add(back);
+  box(1.3,.04,.78, wood, 0,.74,0);
+  for (const x of [-.6,.6]) for (const z of [-.34,.34]) box(.04,.72,.04, dark, x,.36,z);
+  box(1.22,.3,.02, wood, 0,.57,.33);
+  box(.46,.06,.44, dark, 0,.47,-.64); box(.46,.5,.05, dark, 0,.77,-.87);
+  for (const x of [-.2,.2]) for (const z of [-.45,-.83]) box(.03,.44,.03, dark, x,.22,z);
+  box(.21,.004,.297, white, .16,.762,-.2, .12); box(.21,.004,.297, white, -.16,.764,-.16, -.18);
+  box(.21,.004,.297, white, .02,.761,.18, .03);
+  box(1.5,.86,.025, white, -.5,1.75,-1.73); box(1.56,.04,.03, dark, -.5,1.16,-1.72);
+  const clock = new THREE.Group(); clock.position.set(1.05, 2.15, -1.73); g.add(clock);
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.02,40), white); face.rotation.x = Math.PI/2; clock.add(face);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.17,.012,8,40), dark); clock.add(rim);
+  const hand = (len, w) => { const geo = new THREE.BoxGeometry(w, len, .006); geo.translate(0, len/2, 0); const m = new THREE.Mesh(geo, dark); m.position.z = .015; clock.add(m); return m; };
+  const hourH = hand(.09, .012), minH = hand(.14, .008);
+  return {group:g, setClock(d){ const h = d.getHours()%12 + d.getMinutes()/60, m = d.getMinutes() + d.getSeconds()/60; hourH.rotation.z = -h/12*Math.PI*2; minH.rotation.z = -m/60*Math.PI*2; }};
+})();
+const examiner = buildBody({skin:'#c99474', top:'#34465c', bottom:'#2b2f36', shoe:'#1b1b1d', hair:'#6b5240', sleeve:true, longSleeve:true, pants:true, shoes:true});
+examiner.root.visible = false;
+{ const pen = new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.14,8), mat('#1d3b8a',.4)); pen.position.set(0,-.1,.03); pen.rotation.x = .9; examiner.J.wristR.add(pen); }
+const VIVA_CAM = {pos:new V(0, 1.2, 1.02), look:new V(0, 1.1, -.58)};
+
+function examinerPose(t, state){
+  const P = zeroPose();
+  for (const s of ['L','R']) { P['hip'+s] = {flex:92, abd:9, rot:0}; P['knee'+s].flex = 96; P['ankle'+s].flex = 4; }
+  P.lumbar.flex = 5; P.thorax.flex = 5 + Math.sin(t*1.6)*.8;
+  if (state==='speaking') { P.neck.flex = 2 + Math.sin(t*1.1)*2; P.neck.rot = Math.sin(t*.8)*6; P.neck.abd = Math.sin(t*.6)*3; }
+  else if (state==='thinking') { P.neck.flex = 24; P.neck.abd = 4; }
+  else if (state==='listening') { const nod = Math.max(0, Math.sin(t*1.4)); P.neck.flex = 6 + nod*nod*nod*7; P.neck.abd = -3; }
+  else P.neck.flex = 8 + Math.sin(t*.5)*2;
+  return P;
+}
+function updateExaminer(t){
+  const st = VIVA.exState;
+  examiner.setPose(examinerPose(t, st));
+  examiner.root.position.set(0, .585, -.62); examiner.root.quaternion.identity(); examiner.root.updateMatrixWorld(true);
+  const writing = st==='thinking' || (st==='listening' && VIVA.studentTalking);
+  const w = writing ? 1 : 0;
+  const L = new V(.17, .79, -.24), Rt = new V(-.12 + Math.sin(t*8)*.025*w, .79 + Math.abs(Math.sin(t*16))*.006*w, -.19 + Math.cos(t*5.3)*.012*w);
+  if (st==='speaking') { Rt.set(-.17 + Math.sin(t*1.9)*.03, .86 + Math.max(0, Math.sin(t*1.3))*.06, -.13); }
+  armIK(examiner, 'L', L, L.clone().add(new V(0,-.1,0)));
+  armIK(examiner, 'R', Rt, Rt.clone().add(new V(0,-.1,.02)));
+  const open = st==='speaking' ? (.5 + .5*Math.sin(t*15))*(.55 + .45*Math.sin(t*3.7)) : 0;
+  examiner.jaw.position.y = .085 - open*.014;
+}
+
+/* =====================================================================
+   VIVA: data, capabilities, flow
+   ===================================================================== */
+const CAP = {sample:null, dict:null, tts:null};
+const VIVA = {active:false, phase:null, kase:null, notes:[], turns:[], curQ:1, clar:{}, covered:new Set(), endA:0, endB:0, busy:false,
+  exState:'idle', say:'', ctl:null, feedback:null, studentTalking:false, attemptId:null, speakTimer:null};
+const vstore = makeSync('physioSkillsSim.viva.v1', 'sim/viva', {conditions:[], cases:[], attempts:[], settings:{a:15, b:15, voice:true}});
+const vsettings = () => Object.assign({a:15, b:15, voice:true}, vstore.data.settings || {});
+const RUBRIC_TXT = `Traffic-light rubric (each question is judged on four standards):
+CLARITY — Proficient: clear and logical, free from ambiguity, meaning easily understood, responds to clarifying questions with ease. Competent: understandable; minor ambiguities or lack of flow. Not competent yet: unclear, disorganised or difficult to follow.
+ACCURACY — Proficient: correct, consistent with theory, verifiable; sound knowledge and can justify. Competent: mostly correct with minor errors or gaps; basic understanding, limited ability to justify. Not competent yet: incorrect, inconsistent or unverifiable; unable to justify.
+DEPTH — Proficient: detailed and well elaborated; applies understanding beyond theory with examples or application to the scenario. Competent: basic understanding with some but limited examples/application. Not competent yet: insufficient detail; vague, generic or rote with minimal application.
+BREADTH — Proficient: comprehensive, multiple perspectives, examples or reasonable hypotheses (e.g. patient, clinician and system perspectives; multiple ICF domains; bio-psycho-social). Competent: some relevant perspectives (at least 2 where applicable) but could be developed. Not competent yet: absent or limited (1 or fewer perspectives); superficial.
+Categories: Q1–Q3 chronic condition pattern knowledge (30%); Q4–Q6 chronic condition management principles incl. Q6 behaviour change theory and strategies (30%); Q7–Q8 ICF framework and hypothesis categories (20%); Q9–Q10 clinical reasoning and critical thinking (20%).`;
+const CLARIFIERS = {
+  clarity:['Could you elaborate on that?','Can you explain what you mean by that?','Could you give me an example?'],
+  accuracy:['How could we check that?','What would support your reasoning there?','How could we verify or test that?'],
+  depth:['Could you be more specific?','Can you expand on that?','Can you tell me more about how that works?'],
+  breadth:['Are there any other perspectives to consider?','Are there other factors or outcomes to consider?',"Are there other aspects of the patient's situation to consider?"],
+};
+
+async function initCaps(){
+  for (let i=0; i<30 && !(window.claude && window.claude.use); i++) await new Promise(r=>setTimeout(r,100));
+  if (!(window.claude && window.claude.use)) { renderCapNote(); return; }
+  const [s, d, t] = await Promise.all(['sample','dictation','tts'].map(n => window.claude.use(n).catch(()=>null)));
+  CAP.sample = s; CAP.dict = d; CAP.tts = t;
+  if (d) {
+    d.onFinal(({text}) => { const a = $('#vAns'); a.value = (a.value ? a.value : '') + (a.value ? text : text.replace(/^\s+/,'')); $('#vPartial').textContent = ''; });
+    d.onPartial(({text}) => { $('#vPartial').textContent = text; });
+    d.onState(({state}) => { VIVA.studentTalking = state !== 'idle'; renderMic(); });
+  }
+  if (t) t.onState(({state}) => { if (!VIVA.active || VIVA.phase!=='disc' && VIVA.phase!=='closing') return; if (state==='idle') { if (VIVA.exState==='speaking') VIVA.exState = 'listening'; } else if (state==='speaking') VIVA.exState = 'speaking'; });
+  renderCapNote();
+}
+function renderCapNote(){
+  const bits = [];
+  if (!CAP.sample) bits.push('AI assessor and written feedback aren’t available in this view, so a scripted assessor with self-marking is used.');
+  if (!CAP.dict) bits.push('Speaking into the mic needs Chrome or the Claude desktop app; you can type answers instead.');
+  if (!CAP.tts) bits.push('The assessor’s voice isn’t available here; their lines show as text.');
+  $('#vCaps').textContent = bits.join(' ');
+}
+
+// ---- conditions & cases
+function renderVivaSetup(){
+  const D = vstore.data, set = vsettings();
+  $('#vMinA').value = set.a; $('#vMinB').value = set.b; $('#vVoice').checked = !!set.voice;
+  $('#vCondList').innerHTML = D.conditions.length ? D.conditions.map(c => `<div class="item" data-id="${c.id}"><div class="txt"><b>${esc(c.name)}</b>${c.notes?`<div class="note" style="margin:2px 0 0">Your notes attached (${c.notes.length} chars)</div>`:''}<div class="vstat" id="cs-${c.id}"></div></div><div class="acts"><button class="btn small" data-act="gen">Write a case</button><button class="iconbtn" data-act="del" title="Delete">✕</button></div></div>`).join('') : `<div class="empty">Add the diseases and topics you want to practise. Each one can generate PS101-style cases.</div>`;
+  $('#vCaseList').innerHTML = D.cases.length ? D.cases.map(c => `<div class="item" data-id="${c.id}" style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:8px;align-items:flex-start"><div class="txt"><b>${esc(c.title)}</b><div class="note" style="margin:2px 0 0">${esc(c.condition||'Own case')} · ${c.questions.length} questions</div></div><div class="acts"><button class="btn small primary" data-act="start">Start viva</button><button class="iconbtn" data-act="peek" title="Preview">▾</button><button class="iconbtn" data-act="del" title="Delete">✕</button></div></div><div class="vpeek" hidden><p>${esc(c.scenario)}</p><ol>${c.questions.map(q=>`<li>${esc(q)}</li>`).join('')}</ol></div></div>`).join('') : `<div class="empty">No cases yet. Write one from a condition above, or paste your own.</div>`;
+  $('#vAttList').innerHTML = D.attempts.length ? D.attempts.slice().reverse().map(a => `<div class="item" data-id="${a.id}" style="cursor:pointer"><div class="txt"><b>${esc(a.title)}</b><div class="note" style="margin:2px 0 0">${new Date(a.date).toLocaleString([], {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'})} · ${a.feedback && a.feedback.self ? 'self-marked' : 'assessor feedback'}</div><div class="lights">${(a.feedback?.questions||[]).map(q=>`<span class="ldot ${lightOf(q)}"></span>`).join('')}</div></div><span class="mk">${indicative(a.feedback)}/100</span></div>`).join('') : `<div class="empty">Your finished vivas appear here.</div>`;
+}
+function lightOf(q){ if (!q || q.covered===false) return 'n'; const v = ['clarity','accuracy','depth','breadth'].map(k=>q[k]); if (v.every(x=>x==='P')) return 'p'; if (v.filter(x=>x==='N').length >= 2) return 'n'; return v.some(x=>!x) ? 'u' : 'c'; }
+function indicative(fb){
+  if (!fb || !fb.questions) return '–';
+  const pts = {P:2.5, C:1.5, N:.5}; let tot = 0;
+  for (const q of fb.questions) { if (q.covered===false) continue; for (const k of ['clarity','accuracy','depth','breadth']) tot += pts[q[k]] || 0; }
+  return Math.round(tot * 10 / Math.max(1, fb.questions.length)) ;
+}
+$('#vVoice').addEventListener('change', e => { vstore.data.settings = {...vsettings(), voice:e.target.checked}; vstore.persist(); });
+$('#vMinA').addEventListener('change', e => { vstore.data.settings = {...vsettings(), a:clamp(+e.target.value||15, 1, 60)}; vstore.persist(); });
+$('#vMinB').addEventListener('change', e => { vstore.data.settings = {...vsettings(), b:clamp(+e.target.value||15, 1, 60)}; vstore.persist(); });
+$('#vCondAdd').addEventListener('click', () => {
+  const name = $('#vCondName').value.trim(); if (!name) return;
+  vstore.data.conditions.push({id:uid(), name, notes:$('#vCondNotes').value.trim()});
+  $('#vCondName').value = ''; $('#vCondNotes').value = ''; vstore.persist(); renderVivaSetup();
+});
+$('#vCondName').addEventListener('keydown', e => { if (e.key==='Enter') $('#vCondAdd').click(); });
+$('#vCondList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const id = b.closest('.item').dataset.id; const D = vstore.data; const c = D.conditions.find(x=>x.id===id); if (!c) return;
+  if (b.dataset.act==='del') { D.conditions = D.conditions.filter(x=>x!==c); vstore.persist(); renderVivaSetup(); return; }
+  if (b.dataset.act==='gen') {
+    const out = $('#cs-'+id);
+    if (!CAP.sample) { out.innerHTML = `<span style="color:var(--warn)">Case writing needs Claude in this view. Paste your own case below instead.</span>`; return; }
+    b.disabled = true; out.textContent = 'Writing a case… (this can take up to a minute)';
+    try {
+      const r = await CAP.sample.json(casePrompt(c), {cache:false});
+      const qs = Array.isArray(r?.questions) ? r.questions.map(q=>String(q).trim()).filter(Boolean) : [];
+      if (!r || !r.scenario || qs.length < 5) throw {code:'bad_shape'};
+      D.cases.push({id:uid(), title:String(r.title || c.name).slice(0,90), condition:c.name, conditionId:c.id, scenario:String(r.scenario), questions:qs.slice(0,10)});
+      vstore.persist(); renderVivaSetup(); const o2 = $('#cs-'+id); if (o2) o2.innerHTML = `<span style="color:var(--good)">Case added below.</span>`;
+    } catch(err) {
+      const o2 = $('#cs-'+id); if (o2) o2.innerHTML = `<span style="color:var(--bad)">${err.code==='not_granted' ? 'Claude wasn’t allowed for this page.' : err.code==='rate_limited' ? 'Too many requests just now. Try again in a minute.' : 'Couldn’t write a case that time. Try again.'}</span>`;
+      if (err.code==='not_granted' || err.code==='sampling_disabled') { CAP.sample = null; renderCapNote(); }
+    }
+    b.disabled = false;
+  }
+});
+function casePrompt(c){
+  return `Write one practice case for a first-year physiotherapy viva (Physiotherapy Studies 101, Adelaide University) about: ${c.name}.
+${c.notes ? `The student's own course notes on this condition (treat these as the main source and stay consistent with them):\n"""\n${c.notes.slice(0, 6000)}\n"""\n` : ''}
+Match the style of this real example scenario: "You work in private practice and have received a referral to see a patient with a diagnosis of right hip osteoarthritis. The patient has a noticeable limp when they walk in. You note that they are carrying a packet of x-rays with them."
+Scenario: 3–6 sentences in second person ("You work in…"), with the setting, the patient's age and sex, how they present, a little relevant history, and two or three personal or environmental details (work, family, home, hobbies, goals, beliefs) so there is material for ICF and determinants-of-health questions.
+Then exactly 10 questions, each 1–2 sentences, written to the patient in the scenario, mapped to the marking guide:
+Q1–Q3: clinical pattern features of the condition (e.g. typical signs and symptoms, risk factors, progression, what you'd expect to find on assessment).
+Q4: chronic condition management principles.
+Q5: applying those management principles to this patient.
+Q6: behaviour change theory and strategies for this patient.
+Q7: understanding of ICF categories/domains.
+Q8: clinical application of ICF domains and hypothesis categories to this patient.
+Q9: understanding of a clinical reasoning or critical thinking concept.
+Q10: applying clinical reasoning or critical thinking to this patient.
+Example question style: "You consider proposing trial of a walking stick. From what you know about the patient, describe the way this might help him." and "The patient asks if there is anything that can be done to stop their hip problem from getting worse. How would you go about answering this question?"
+Keep it at first-year level. Do not include answers.
+Reply with only JSON: {"title": "short title", "scenario": "…", "questions": ["…", "… (10 total)"]}`;
+}
+$('#vCaseList').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const item = b.closest('.item'); const D = vstore.data; const c = D.cases.find(x=>x.id===item.dataset.id); if (!c) return;
+  if (b.dataset.act==='del') { if (b.dataset.armed) { D.cases = D.cases.filter(x=>x!==c); vstore.persist(); renderVivaSetup(); } else { b.dataset.armed = '1'; b.textContent = 'Sure?'; setTimeout(()=>{ if (b.isConnected) { delete b.dataset.armed; b.textContent = '✕'; } }, 2500); } }
+  if (b.dataset.act==='peek') { const p = item.querySelector('.vpeek'); p.hidden = !p.hidden; b.textContent = p.hidden ? '▾' : '▴'; }
+  if (b.dataset.act==='start') startViva(c.id);
+});
+$('#vAttList').addEventListener('click', e => { const it = e.target.closest('.item'); if (!it) return; const a = vstore.data.attempts.find(x=>x.id===it.dataset.id); if (a) openAttempt(a); });
+function parseCase(text){
+  const qs = [], scen = []; let inQ = false;
+  for (const raw of text.replace(/\r/g,'').split('\n')) {
+    const l = raw.trim(); if (!l) continue;
+    const m = l.match(/^(?:Q(?:uestion)?\s*)?(\d{1,2})\s*[.):\-–]\s*(.*)$/i);
+    if (m && +m[1] === qs.length + 1) { inQ = true; qs.push(m[2]); continue; }
+    if (inQ) qs[qs.length-1] += ' ' + l; else scen.push(l.replace(/^(patient\s+)?scenario\s*[:\-–]?\s*/i, ''));
+  }
+  return {scenario: scen.join(' ').trim(), questions: qs.map(q=>q.trim()).filter(Boolean)};
+}
+$('#vOwnAdd').addEventListener('click', () => {
+  const r = parseCase($('#vOwnText').value);
+  if (!r.scenario || r.questions.length < 1) { $('#vOwnOut').innerHTML = `<div class="result warn">I need the scenario first, then questions numbered 1., 2., 3.…</div>`; return; }
+  vstore.data.cases.push({id:uid(), title:$('#vOwnTitle').value.trim() || ('Own case ' + (vstore.data.cases.length+1)), condition:'Own case', scenario:r.scenario, questions:r.questions});
+  vstore.persist(); renderVivaSetup(); $('#vOwnText').value = ''; $('#vOwnTitle').value = '';
+  $('#vOwnOut').innerHTML = `<div class="result good">Added with ${r.questions.length} question${r.questions.length===1?'':'s'}${r.questions.length!==10?' (the real viva has 10)':''}.</div>`;
+});
+
+// ---- entering / leaving the viva room
+function enterVivaScene(){
+  VIVA.active = true;
+  if (S.drill.active) stopDrill();
+  S.playing = false;
+  $('#app').classList.add('focus'); $('#stage').classList.add('viva'); $('#vivaLayer').hidden = false;
+  plinth.group.visible = false; plinth.pillow.visible = false; patient.root.visible = false; physio.root.visible = false; gonio.hide(); arrow.hide(); $('#gonioLabel').hidden = true;
+  vivaRoom.group.visible = true; examiner.root.visible = true; controls.enabled = false; camAnim = null;
+  camera.position.copy(VIVA_CAM.pos); camera.lookAt(VIVA_CAM.look);
+  setTimeout(resize, 30);
+}
+function exitViva(){
+  try { VIVA.ctl?.abort(); } catch(e){}
+  try { CAP.tts?.stop().catch(()=>{}); } catch(e){}
+  try { if (CAP.dict?.active()) CAP.dict.stop().catch(()=>{}); } catch(e){}
+  clearTimeout(VIVA.speakTimer);
+  VIVA.active = false; VIVA.phase = null;
+  $('#app').classList.remove('focus'); $('#stage').classList.remove('viva'); $('#vivaLayer').hidden = true;
+  plinth.group.visible = true; patient.root.visible = true; physio.root.visible = true;
+  vivaRoom.group.visible = false; examiner.root.visible = false; controls.enabled = true;
+  setTimeout(() => { resize(); setView('front'); }, 30);
+  renderVivaSetup();
+}
+function showPane(id){ for (const p of ['vPrep','vDisc','vFeed']) $('#'+p).hidden = p !== id; }
+function startViva(caseId){
+  const c = vstore.data.cases.find(x=>x.id===caseId); if (!c) return;
+  Object.assign(VIVA, {kase:c, phase:'prep', notes:c.questions.map(()=>''), turns:[], curQ:1, clar:{}, covered:new Set(), busy:false, exState:'idle', say:'', feedback:null, attemptId:null});
+  VIVA.endA = performance.now() + vsettings().a*60000;
+  enterVivaScene();
+  $('#vPhaseTag').textContent = 'PART A'; $('#vTitle').textContent = 'Preparation'; $('#vCase').textContent = c.title;
+  $('#vSkip').hidden = false; $('#vSkip').textContent = 'I’m ready, start Part B';
+  $('#vScenario').textContent = c.scenario;
+  $('#vQs').innerHTML = c.questions.map((q,i)=>`<div class="vq"><div class="vqn">Question ${i+1}</div><div class="vqt">${esc(q)}</div><textarea data-i="${i}" placeholder="Dot points…"></textarea></div>`).join('');
+  showPane('vPrep');
+  setTimeout(()=>{ const t = $('#vQs textarea'); if (t) t.focus({preventScroll:true}); }, 60);
+}
+$('#vQs').addEventListener('input', e => { const i = e.target.dataset.i; if (i != null) VIVA.notes[+i] = e.target.value; });
+$('#vSkip').addEventListener('click', () => { if (VIVA.phase==='prep') goPartB(); else if (VIVA.phase==='disc') closeDiscussion(true); });
+$('#vExit').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (VIVA.phase==='done' || VIVA.phase==='review' || b.dataset.armed) { delete b.dataset.armed; b.textContent = 'Exit viva'; exitViva(); return; }
+  b.dataset.armed = '1'; b.textContent = 'Tap again to leave'; setTimeout(()=>{ delete b.dataset.armed; b.textContent = 'Exit viva'; }, 3000);
+});
+const qText = n => VIVA.kase.questions[n-1] || '';
+function goPartB(){
+  VIVA.phase = 'disc'; VIVA.endB = performance.now() + vsettings().b*60000;
+  $('#vPhaseTag').textContent = 'PART B'; $('#vTitle').textContent = 'Discussion with your assessor'; $('#vSkip').textContent = 'Finish early';
+  renderNotesPanel(); showPane('vDisc'); $('#vAns').value = ''; $('#vPartial').textContent = '';
+  const opening = `Hi, come in and take a seat. You can keep your notes in front of you. We'll work through the scenario together. Let's start with question one. ${qText(1)}`;
+  VIVA.curQ = 1; VIVA.covered.add(1);
+  VIVA.turns.push({role:'assessor', text:opening, q:1, type:'question'});
+  examinerSay(opening);
+}
+function renderNotesPanel(){
+  $('#vNotesList').innerHTML = VIVA.kase.questions.map((q,i)=>`<div class="vnote ${i+1===VIVA.curQ?'on':''}" data-q="${i+1}"><div class="vqn">Q${i+1}</div><div class="vqt">${esc(q)}</div>${VIVA.notes[i]?`<pre>${esc(VIVA.notes[i])}</pre>`:'<div class="note" style="margin:2px 0 0">No notes</div>'}</div>`).join('');
+  const on = $('#vNotesList .vnote.on'); if (on) on.scrollIntoView({block:'nearest'});
+  $('#vQPos').textContent = `Question ${VIVA.curQ} of ${VIVA.kase.questions.length}`;
+}
+$('#vNotesToggle').addEventListener('click', () => { const p = $('#vNotesPanel'); p.classList.toggle('min'); $('#vNotesToggle').textContent = p.classList.contains('min') ? 'Show' : 'Hide'; });
+
+function examinerSay(text){
+  VIVA.say = text; $('#vSay').textContent = text; VIVA.exState = 'speaking';
+  clearTimeout(VIVA.speakTimer);
+  const fallback = () => { VIVA.speakTimer = setTimeout(() => { if (VIVA.exState==='speaking') VIVA.exState = 'listening'; }, Math.min(14000, 900 + text.length*55)); };
+  if (CAP.tts && vsettings().voice) {
+    CAP.tts.speak(text, {voice:'rounded', language:'en'}).then(() => { if (VIVA.exState==='speaking') VIVA.exState = 'listening'; }).catch(err => { if (err && err.code==='not_granted') { CAP.tts = null; renderCapNote(); } if (VIVA.exState==='speaking') fallback(); });
+  } else fallback();
+}
+$('#vReplay').addEventListener('click', () => { if (VIVA.say) examinerSay(VIVA.say); });
+function renderMic(){
+  const b = $('#vMic'); if (!b) return;
+  b.hidden = !CAP.dict;
+  b.innerHTML = VIVA.studentTalking ? `<span class="recdot"></span>Listening… tap to stop` : `${MIC_SVG}Speak`;
+  b.classList.toggle('rec', VIVA.studentTalking);
+}
+const MIC_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="vertical-align:-2px;margin-right:6px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
+$('#vMic').addEventListener('click', () => {
+  const d = CAP.dict; if (!d) return;
+  if (d.active()) { d.stop().catch(()=>{}); return; }
+  d.start().catch(err => { if (err && (err.code==='not_granted' || err.code==='unavailable')) { CAP.dict = null; renderMic(); renderCapNote(); } });
+});
+$('#vSend').addEventListener('click', sendAnswer);
+$('#vAns').addEventListener('keydown', e => { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendAnswer(); } });
+async function sendAnswer(){
+  if (VIVA.phase!=='disc' || VIVA.busy) return;
+  if (CAP.dict && CAP.dict.active()) { try { await CAP.dict.stop(); } catch(e){} }
+  const text = $('#vAns').value.trim(); if (!text) return;
+  VIVA.turns.push({role:'student', text, q:VIVA.curQ});
+  $('#vAns').value = ''; $('#vPartial').textContent = '';
+  try { CAP.tts?.stop().catch(()=>{}); } catch(e){}
+  examinerNext();
+}
+const remainB = () => Math.max(0, (VIVA.endB - performance.now())/1000);
+const fmtS = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function uncovered(){ const out = []; for (let i=1;i<=VIVA.kase.questions.length;i++) if (!VIVA.covered.has(i)) out.push(i); return out; }
+function examinerPrompt(){
+  const N = VIVA.kase.questions.length, left = uncovered();
+  const convo = VIVA.turns.slice(-14).map(t => `${t.role==='assessor'?'ASSESSOR':'STUDENT'} [Q${t.q}]: ${t.text.slice(0,1500)}`).join('\n');
+  return `You are role-playing the ASSESSOR in a first-year physiotherapy viva (Physiotherapy Studies 101, Adelaide University). This is Part B: a 15-minute spoken discussion of a patient scenario and ${N} questions the student prepared notes on. You act like a clinical educator on placement.
+
+Rules for you:
+- Speak 1–2 short sentences, natural spoken Australian English. Your words will be read aloud.
+- Never give answers, hints, teaching, praise or verdicts ("good", "correct", "not quite"). Neutral acknowledgements only ("Okay.", "Thanks.", "Mm-hm.").
+- After the student answers, judge the answer against clarity, accuracy, depth and breadth. If one standard is clearly underdeveloped, ask ONE short clarifying question targeting it, tailored to what they said and the scenario. Typical clarifiers: clarity "Can you explain what you mean by that?" / "Could you give me an example?"; accuracy "What would support your reasoning there?" / "How could we check that?"; depth "Can you be more specific?" / "Can you tell me more about how that works?"; breadth "Are there other factors or outcomes to consider?" / "Are there other aspects of the patient's situation to consider?".
+- At most 2 clarifying questions per question. If the answer is already clear, accurate, detailed and broad, or the student says they don't know, move on.
+- Moving on: acknowledge briefly and ask the next uncovered question in order, prefixed like "Okay, question four." You may lightly rephrase it for speech but keep its meaning.
+- If the student asks you to repeat or rephrase, do so.
+- Pace: about ${Math.round(Math.max(30, remainB()/Math.max(1, left.length + .5)))} seconds per remaining question. If under 60 seconds remain, skip clarifiers and go to the next uncovered question.
+- If every question is covered and time remains, you may ask one broader question linking the case to related PS101 theory (ICF, determinants of health, chronic condition management, clinical reasoning). Use "close" only when everything is covered and you have nothing more to ask.
+
+SCENARIO: ${VIVA.kase.scenario}
+
+QUESTIONS:
+${VIVA.kase.questions.map((q,i)=>`${i+1}. ${q}`).join('\n')}
+
+STATE: currently on question ${VIVA.curQ}; clarifiers already asked on it: ${VIVA.clar[VIVA.curQ]||0}; time left in Part B: ${fmtS(remainB())}; questions not yet asked: ${left.length ? left.join(', ') : 'none'}.
+
+CONVERSATION SO FAR:
+${convo}
+
+Reply with only JSON: {"say": "your next line", "q": <number of the question your line is about>, "type": "clarifier" | "next" | "repeat" | "broader" | "close", "focus": "clarity" | "accuracy" | "depth" | "breadth" | null}`;
+}
+function fallbackExaminer(){
+  const N = VIVA.kase.questions.length, left = uncovered(), last = VIVA.turns[VIVA.turns.length-1];
+  const words = last && last.role==='student' ? last.text.split(/\s+/).length : 0;
+  const perQ = remainB() / Math.max(1, left.length + .5);
+  if ((VIVA.clar[VIVA.curQ]||0) < 1 && perQ > 45 && !/don'?t know|not sure|no idea/i.test(last?.text||'')) {
+    const focus = words < 30 ? 'depth' : words < 70 ? 'breadth' : pick(['clarity','accuracy']);
+    return {say: pick(CLARIFIERS[focus]), q:VIVA.curQ, type:'clarifier', focus};
+  }
+  if (left.length) { const n = left[0]; return {say:`Okay. Question ${n}. ${qText(n)}`, q:n, type:'next', focus:null}; }
+  return {say:'Okay, I think we have covered everything. Thank you.', q:VIVA.curQ, type:'close', focus:null};
+}
+async function examinerNext(){
+  if (VIVA.phase!=='disc') return;
+  if (remainB() <= 3) { closeDiscussion(); return; }
+  VIVA.busy = true; VIVA.exState = 'thinking'; $('#vSay').innerHTML = `<span class="note" style="margin:0">…</span>`; $('#vSend').disabled = true;
+  let r = null;
+  if (CAP.sample) {
+    VIVA.ctl = new AbortController();
+    try { r = await CAP.sample.json(examinerPrompt(), {modelTier:'quick', cache:false, signal:VIVA.ctl.signal}); }
+    catch(err) { if (err && err.code==='cancelled') { VIVA.busy = false; $('#vSend').disabled = false; return; } if (err && ['not_granted','sampling_disabled','not_declared','capability_disabled'].includes(err.code)) { CAP.sample = null; renderCapNote(); } r = null; }
+  }
+  if (VIVA.phase!=='disc') { VIVA.busy = false; $('#vSend').disabled = false; return; }
+  if (!r || typeof r.say !== 'string' || !r.say.trim()) r = fallbackExaminer();
+  const N = VIVA.kase.questions.length;
+  let q = clamp(parseInt(r.q) || VIVA.curQ, 1, N), type = String(r.type || 'next');
+  if (type==='close' && uncovered().length && remainB() > 40) { r = {say:`Okay. Question ${uncovered()[0]}. ${qText(uncovered()[0])}`, type:'next', q:uncovered()[0]}; type = 'next'; q = r.q; }
+  if (type==='clarifier') VIVA.clar[q] = (VIVA.clar[q]||0) + 1;
+  if (type==='next' || type==='repeat') { VIVA.curQ = q; VIVA.covered.add(q); }
+  VIVA.turns.push({role:'assessor', text:r.say.trim(), q, type, focus:r.focus||null});
+  renderNotesPanel();
+  VIVA.busy = false; $('#vSend').disabled = false;
+  examinerSay(r.say.trim());
+  if (type==='close') setTimeout(() => closeDiscussion(true, true), 400);
+}
+function closeDiscussion(early, alreadySaid){
+  if (VIVA.phase!=='disc') return;
+  VIVA.phase = 'closing';
+  try { VIVA.ctl?.abort(); } catch(e){}
+  if (CAP.dict && CAP.dict.active()) CAP.dict.stop().catch(()=>{});
+  const pending = $('#vAns').value.trim(); if (pending) { VIVA.turns.push({role:'student', text:pending, q:VIVA.curQ}); $('#vAns').value = ''; }
+  const line = early ? 'Okay, that brings us to the end. Thank you. Please leave your notes with me.' : "Okay, that's time. Thank you. Please leave your notes with me.";
+  if (!alreadySaid) { VIVA.turns.push({role:'assessor', text:line, q:VIVA.curQ, type:'close'}); examinerSay(line); }
+  $('#vSkip').hidden = true;
+  setTimeout(gradeViva, alreadySaid ? 2500 : 3500);
+}
+async function gradeViva(){
+  VIVA.phase = 'grading'; VIVA.exState = 'thinking';
+  $('#vPhaseTag').textContent = 'FEEDBACK'; $('#vTitle').textContent = 'Assessor feedback';
+  showPane('vFeed');
+  const N = VIVA.kase.questions.length;
+  let fb = null;
+  if (CAP.sample) {
+    $('#vFeed').innerHTML = `<div class="vfeedin"><h2>Your assessor is writing feedback…</h2><p class="note">This usually takes under a minute.</p><div class="vthink" id="vThink"></div></div>`;
+    try {
+      fb = await CAP.sample.json(gradePrompt(), {cache:false, onText:({text}) => { const t = $('#vThink'); if (t) t.textContent = `${text.length} characters written…`; }});
+      if (!fb || !Array.isArray(fb.questions)) throw {code:'bad_shape'};
+      fb.questions = Array.from({length:N}, (_, i) => { const q = fb.questions.find(x => +x.q === i+1) || fb.questions[i] || {}; const L = v => ['P','C','N'].includes(String(v).toUpperCase()) ? String(v).toUpperCase() : 'N';
+        return {q:i+1, covered:q.covered !== false, clarity:L(q.clarity), accuracy:L(q.accuracy), depth:L(q.depth), breadth:L(q.breadth), comment:String(q.comment||''), improve:String(q.improve||''), model:Array.isArray(q.model) ? q.model.map(String) : (q.model ? [String(q.model)] : [])}; });
+    } catch(err) { fb = null; if (err && ['not_granted','sampling_disabled'].includes(err.code)) { CAP.sample = null; renderCapNote(); } }
+  }
+  if (!fb) fb = {self:true, overall:'', strengths:[], priorities:[], questions:Array.from({length:N}, (_, i) => ({q:i+1, covered:VIVA.covered.has(i+1), clarity:null, accuracy:null, depth:null, breadth:null, comment:'', improve:'', model:[]}))};
+  const att = {id:uid(), caseId:VIVA.kase.id, title:VIVA.kase.title, date:Date.now(), feedback:fb, notes:VIVA.notes.map(n=>n.slice(0,1500)),
+    transcript:VIVA.turns.map(t=>({role:t.role, q:t.q, text:t.text.slice(0,1500)})), kase:{scenario:VIVA.kase.scenario, questions:VIVA.kase.questions}};
+  vstore.data.attempts.push(att); vstore.data.attempts = vstore.data.attempts.slice(-12); vstore.persist();
+  VIVA.attemptId = att.id; VIVA.phase = 'done'; VIVA.exState = 'idle';
+  renderFeedback(att);
+}
+function gradePrompt(){
+  const cond = vstore.data.conditions.find(c => c.id===VIVA.kase.conditionId);
+  return `You are an experienced assessor marking a first-year physiotherapy viva (Physiotherapy Studies 101, Adelaide University). Mark each question with the traffic-light rubric below, from what the STUDENT said in the discussion only. Their written prep notes are not assessed. Do not penalise the assessor's clarifying questions; credit what the student added after them. If a question was never discussed, set covered to false and mark all four standards N.
+For accuracy, use current, evidence-based physiotherapy knowledge${cond && cond.notes ? ' and the student\'s own course notes below' : ''}. Be fair and specific, and quote a few of the student's words where it helps.
+
+${RUBRIC_TXT}
+${cond && cond.notes ? `\nSTUDENT'S COURSE NOTES ON ${cond.name.toUpperCase()}:\n"""\n${cond.notes.slice(0,6000)}\n"""\n` : ''}
+SCENARIO: ${VIVA.kase.scenario}
+
+QUESTIONS:
+${VIVA.kase.questions.map((q,i)=>`${i+1}. ${q}`).join('\n')}
+
+TRANSCRIPT (each line tagged with the question being discussed):
+${VIVA.turns.map(t => `${t.role==='assessor'?'ASSESSOR':'STUDENT'} [Q${t.q}]: ${t.text}`).join('\n').slice(0, 60000)}
+
+Reply with only JSON:
+{"overall": "2–3 sentences", "strengths": ["…"], "priorities": ["the 2–3 most useful things to work on"],
+ "questions": [{"q": 1, "covered": true, "clarity": "P|C|N", "accuracy": "P|C|N", "depth": "P|C|N", "breadth": "P|C|N", "comment": "1–2 sentences on what they said", "improve": "one concrete suggestion", "model": ["3–5 short dot points a proficient answer for THIS scenario would include"]}, … one object per question]}`;
+}
+const LNAME = {P:'Proficient', C:'Competent', N:'Not competent yet'};
+const CATS = [[1,3,'Chronic condition pattern knowledge','30%'],[4,6,'Chronic condition management principles','30%'],[7,8,'ICF framework & hypothesis categories','20%'],[9,10,'Clinical reasoning & critical thinking','20%']];
+function renderFeedback(att){
+  const fb = att.feedback, qs = att.kase.questions, self = !!fb.self;
+  const light = (v, qi, k) => `<button class="tl ${v?v.toLowerCase():'u'}" ${self?`data-q="${qi}" data-k="${k}"`:'disabled'} title="${v?LNAME[v]:'Not marked'}">${v||'·'}</button>`;
+  let rows = '';
+  qs.forEach((qt, i) => {
+    const q = fb.questions[i] || {}; const cat = CATS.find(c => i+1>=c[0] && i+1<=c[1]);
+    if (cat && i+1===cat[0]) rows += `<tr class="cat"><td colspan="6">${esc(cat[2])} <span class="note" style="margin:0">${cat[3]}</span></td></tr>`;
+    const said = att.transcript.filter(t => t.role==='student' && t.q===i+1).map(t=>t.text);
+    rows += `<tr class="qrow" data-i="${i}"><td class="qn">Q${i+1}</td><td class="qt">${esc(qt)}${q.covered===false?' <span class="chip sm" style="color:var(--bad)">not discussed</span>':''}</td>${['clarity','accuracy','depth','breadth'].map(k=>`<td>${light(q[k], i, k)}</td>`).join('')}</tr>
+      <tr class="qdet" data-i="${i}" hidden><td></td><td colspan="5">
+        ${q.comment?`<p><b>Assessor:</b> ${esc(q.comment)}</p>`:''}${q.improve?`<p><b>Next time:</b> ${esc(q.improve)}</p>`:''}
+        ${q.model && q.model.length?`<p><b>A proficient answer would cover:</b></p><ul>${q.model.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}
+        <p><b>What you said:</b></p>${said.length?said.map(s=>`<blockquote>${esc(s)}</blockquote>`).join(''):'<p class="note">Nothing recorded for this question.</p>'}
+        ${att.notes && att.notes[i]?`<p><b>Your prep notes:</b></p><pre>${esc(att.notes[i])}</pre>`:''}
+      </td></tr>`;
+  });
+  $('#vFeed').innerHTML = `<div class="vfeedin">
+    <div class="vfhead"><div><h2>${esc(att.title)}</h2><div class="note" style="margin:0">${new Date(att.date).toLocaleString()} · ${self?'Self-marked (no AI assessor in this view)':'Feedback from the AI assessor'}</div></div>
+      <div class="vmark"><b id="vMark">${indicative(fb)}</b><span>/100 indicative</span></div></div>
+    ${self?`<p class="note">Tap each light to mark yourself: P proficient, C competent, N not competent yet. Use the rubric in the instructions; your answers are below each question.</p>`:''}
+    ${fb.overall?`<p class="vover">${esc(fb.overall)}</p>`:''}
+    ${(fb.strengths||[]).length||(fb.priorities||[]).length?`<div class="grid2 vsp"><div><h4>Strengths</h4><ul>${(fb.strengths||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div><div><h4>Work on</h4><ul>${(fb.priorities||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div></div>`:''}
+    <table class="vtab"><thead><tr><th></th><th>Question <span class="note" style="margin:0">(tap a row for detail)</span></th><th>Clarity</th><th>Accuracy</th><th>Depth</th><th>Breadth</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note">The mark is a rough guide from the lights (P 2.5, C 1.5, N 0.5 per standard); your real assessor sets the official mark. You need 50% to pass the hurdle.</p>
+    <details class="vtrans"><summary><b>Full transcript</b></summary>${att.transcript.map(t=>`<p><b>${t.role==='assessor'?'Assessor':'You'} (Q${t.q}):</b> ${esc(t.text)}</p>`).join('')}</details>
+    <div class="row" style="margin-top:14px"><button class="btn primary" id="vAgain">Practise this case again</button><button class="btn" id="vCopyFb">Copy feedback</button><button class="btn ghost" id="vDone">Back to cases</button></div>
+  </div>`;
+  $('#vFeed').scrollTop = 0;
+  $('#vFeed').onclick = e => {
+    const tl = e.target.closest('.tl[data-q]');
+    if (tl) { const q = fb.questions[+tl.dataset.q]; const order = [null,'P','C','N']; q[tl.dataset.k] = order[(order.indexOf(q[tl.dataset.k]) + 1) % 4]; q.covered = true;
+      tl.className = 'tl ' + (q[tl.dataset.k] ? q[tl.dataset.k].toLowerCase() : 'u'); tl.textContent = q[tl.dataset.k] || '·'; $('#vMark').textContent = indicative(fb); vstore.persist(); return; }
+    const row = e.target.closest('.qrow'); if (row) { const d = $(`#vFeed .qdet[data-i="${row.dataset.i}"]`); d.hidden = !d.hidden; row.classList.toggle('open', !d.hidden); return; }
+    if (e.target.id==='vAgain') { const c = vstore.data.cases.find(x=>x.id===att.caseId); if (c) startViva(c.id); }
+    if (e.target.id==='vDone') exitViva();
+    if (e.target.id==='vCopyFb') {
+      let txt = `${att.title} — viva feedback (${indicative(fb)}/100 indicative)\n${fb.overall||''}\n`;
+      qs.forEach((qt,i)=>{ const q = fb.questions[i]||{}; txt += `\nQ${i+1}. ${qt}\nClarity ${q.clarity||'-'} · Accuracy ${q.accuracy||'-'} · Depth ${q.depth||'-'} · Breadth ${q.breadth||'-'}\n${q.comment?q.comment+'\n':''}${q.improve?'Next time: '+q.improve+'\n':''}`; });
+      navigator.clipboard.writeText(txt).then(()=>{ e.target.textContent = 'Copied'; }, ()=>{ e.target.textContent = 'Copy blocked'; }); setTimeout(()=>{ if (e.target.isConnected) e.target.textContent = 'Copy feedback'; }, 1600);
+    }
+  };
+}
+function openAttempt(a){
+  Object.assign(VIVA, {kase:{...a.kase, id:a.caseId, title:a.title}, phase:'review', exState:'idle'});
+  enterVivaScene();
+  $('#vPhaseTag').textContent = 'FEEDBACK'; $('#vTitle').textContent = 'Past attempt'; $('#vCase').textContent = a.title; $('#vSkip').hidden = true;
+  showPane('vFeed'); renderFeedback(a);
+}
+
+// ---- per-frame viva update + HUD
+let vHudCache = '';
+function updateViva(dt){
+  const t = elapsed;
+  if (VIVA.phase==='prep' && performance.now() >= VIVA.endA) goPartB();
+  if (VIVA.phase==='disc' && remainB() <= 0) closeDiscussion();
+  if (VIVA.phase==='disc' && !VIVA.busy && VIVA.exState!=='speaking') VIVA.exState = 'listening';
+  vivaRoom.setClock(new Date());
+  updateExaminer(t);
+  camera.position.set(VIVA_CAM.pos.x + Math.sin(t*.35)*.012, VIVA_CAM.pos.y + Math.sin(t*.5)*.006, VIVA_CAM.pos.z);
+}
+function updateVivaHud(){
+  let txt = '';
+  if (VIVA.phase==='prep') txt = fmtS(Math.max(0, (VIVA.endA - performance.now())/1000));
+  else if (VIVA.phase==='disc' || VIVA.phase==='closing') txt = fmtS(remainB());
+  if (txt !== vHudCache) { vHudCache = txt; $('#vTimer').textContent = txt; }
+  const low = (VIVA.phase==='prep' && VIVA.endA - performance.now() < 60000) || (VIVA.phase==='disc' && remainB() < 60);
+  $('#vTimer').classList.toggle('low', !!low);
+  const st = {speaking:'speaking', listening:'listening', thinking:'thinking…', idle:''}[VIVA.exState] || '';
+  const es = $('#vExState'); if (es.textContent !== st) es.textContent = st;
+}
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+patient.setScale(S.ptH/1.75); physio.setScale(S.phH/1.75);
+fillSelects(); $('#poseJoint').value = 'shoulderR';
+loadLocal(); vstore.loadLocal(); renderTasks(); renderCriteria(); renderVivaSetup(); setSync('');
+onTestChange(true);
+resize(); setView('front');
+window.__simReady = true; $('#loading').remove();
+window.__sim = {S, patient, physio, curTest, measureInfo, onTestChange, syncUI, PH, VIVA, vstore, CAP, capsules, segSeg, startViva, goPartB, sendAnswer, closeDiscussion, update, examiner, MOVES, LEN, detect, parseLines, parseCSV, segInfo, startDrill, stopDrill, drillEnter, store, markDirty};
+requestAnimationFrame(frame);
+initDb(); initCaps().then(renderMic);
+</script>
+</body>
+</html>

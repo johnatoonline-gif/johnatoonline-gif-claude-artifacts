@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Ideas Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick, browsable, a creator's saved-videos wall
+   IDEA: a phone's video grid / contact sheet of tall covers
+   PICTURE: the cover grid itself, right under a modest title
+   COLOUR and TYPE: white or near-black ground, ink text, Claude coral accent; Archivo throughout
+   LAYOUT: title + add button, one filter row, then an edge-to-edge grid of 3:4 cards */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--panel:light-dark(#f1f0ee,#1d1d1d);--ink:light-dark(#151413,#f2f0ed);--mute:light-dark(#66625e,#a29d97);--line:light-dark(#e2dfdb,#2e2d2b);--acc:light-dark(#d4512a,#ff7a50);--accink:#fff;
+--c-setup:light-dark(#b98000,#f2b84b);--c-artifacts:light-dark(#d4512a,#ff7a50);--c-study:light-dark(#2563eb,#7aa5ff);--c-cowork:light-dark(#7a3ff2,#b18cff);--c-skills:light-dark(#151413,#f2f0ed);--c-mine:light-dark(#0f7a8a,#4fd1e3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+h1{font-weight:800;font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.02em}
+.sub{margin:8px 0 0;color:var(--mute);font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn.primary{background:var(--acc);color:var(--accink);border-color:transparent}
+.btn:focus-visible,.chip:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.save:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tools{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-block:12px}
+.tools .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.search{flex:1 1 220px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);padding:0 18px;font-size:16px}
+select.sort{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;flex:1 1 100%;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:8px;font-size:15px}
+.chip i,.cat i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--dot,var(--mute));display:inline-block}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .n{color:var(--mute);font-size:13px}.chip[aria-pressed=true] .n{color:inherit;opacity:.7}
+.count{color:var(--mute);font-size:14px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:22px 16px}
+.card{display:flex;flex-direction:column;gap:6px;position:relative}
+.hit{color:inherit;text-decoration:none;display:flex;flex-direction:column;gap:9px;border-radius:14px}
+.cover{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--panel);box-shadow:0 1px 0 var(--line)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+.hit:hover .cover img{transform:scale(1.04)}
+.cover::after{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(transparent,rgba(0,0,0,.62));pointer-events:none}
+.plat{position:absolute;top:8px;left:8px;z-index:1;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff}
+.views{position:absolute;left:10px;bottom:8px;z-index:1;color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.views svg{width:12px;height:12px}
+.gen{position:absolute;inset:0;padding:16px;display:flex;align-items:flex-end;font-weight:800;font-size:19px;line-height:1.1;color:#fff;background:linear-gradient(160deg,var(--g1,#d4512a),var(--g2,#5b1d0d))}
+.card h3{margin:0;font-size:16px;line-height:1.25;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.by{margin:0;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{margin:0;font-size:14px;line-height:1.4;color:var(--ink);opacity:.85;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}
+.cat{font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.save,.del{width:44px;height:44px;margin:-8px -10px -8px 0;border:0;background:none;cursor:pointer;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
+.save svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.save[aria-pressed=true]{color:var(--acc)}.save[aria-pressed=true] svg{fill:currentColor}
+.del{font-size:13px;width:auto;padding:0 10px;margin:0;border-radius:999px;color:var(--mute)}
+.empty{grid-column:1/-1;padding:48px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:16px}
+footer{color:var(--mute);font-size:13px}
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.veil.on{display:flex}
+.sheet{background:var(--bg);color:var(--ink);border-radius:20px;padding:24px;width:min(520px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.sheet h2{margin:0 0 4px;font-size:24px;font-weight:800}
+.sheet p.hint{margin:0 0 16px;color:var(--mute);font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+.field{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:10px 14px;font-size:16px}
+textarea.field{min-height:76px;resize:vertical}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.err{color:var(--acc);font-size:14px;margin:10px 0 0;min-height:1em}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.k{-webkit-line-clamp:2}.sub{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.cover img{transition:none}.hit:hover .cover img{transform:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div><h1>Claude ideas from creators</h1><p class="sub" id="sub">Short videos with ideas for using Claude. Tap a cover to watch.</p></div>
+  <button class="btn primary" id="addBtn" type="button"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Add an idea</button>
+</div></header>
+<div class="tools band"><div class="wrap">
+  <input class="search" id="q" type="search" placeholder="Search ideas, creators, topics" aria-label="Search ideas">
+  <select class="sort" id="sort" aria-label="Sort"><option value="views">Most viewed</option><option value="new">Newest</option><option value="likes">Most liked</option></select>
+  <div class="chips" id="chips" role="toolbar" aria-label="Filter by topic"></div>
+</div></div>
+<main class="band"><div class="wrap">
+  <p class="count" id="count"></p>
+  <div class="grid" id="grid"></div>
+</div></main>
+<footer class="band"><div class="wrap">Covers, captions and view counts come from public TikTok posts collected on 26 Nov 2026. Titles and summaries are short paraphrases. Every card opens the original post.</div></footer>
+
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <form class="sheet" id="form" novalidate>
+    <h2 id="addTitle">Add an idea</h2>
+    <p class="hint">Paste a TikTok or Instagram link you want to keep.</p>
+    <label for="fUrl">Link</label><input class="field" id="fUrl" type="url" placeholder="https://www.instagram.com/reel/..." required>
+    <label for="fTitle">Idea</label><input class="field" id="fTitle" maxlength="90" placeholder="e.g. Build a flashcard-free quiz game">
+    <label for="fBy">Creator</label><input class="field" id="fBy" maxlength="40" placeholder="@handle">
+    <label for="fCat">Topic</label><select class="field" id="fCat"></select>
+    <label for="fNote">Why it's useful</label><textarea class="field" id="fNote" maxlength="200"></textarea>
+    <div id="imgWrap"><label for="fImg">Thumbnail (screenshot of the video)</label><input class="field" id="fImg" type="file" accept="image/*"><p class="note">Optional. Without one, the card gets a coloured cover with the idea's name.</p></div>
+    <p class="err" id="fErr" role="alert"></p>
+    <div class="row"><button class="btn" type="button" id="cancel">Cancel</button><button class="btn primary" type="submit" id="saveIdea">Save idea</button></div>
+  </form>
+</div>
+
+<script>
+{
+const IDEAS=[{"id": "7616044824478666006", "u": "https://www.tiktok.com/@willfrancis24/video/7616044824478666006", "h": "willfrancis24", "n": "Will Francis - AI + Marketing", "c": "setup", "t": "5 things to do when you start using Claude", "k": "Custom instructions, memory, writing styles and connecting your tools: the first-day setup.", "p": 2000000, "l": 114900, "d": "1773248624", "img": "thumbs/7616044824478666006.jpg"}, {"id": "7627875864797056273", "u": "https://www.tiktok.com/@taki.gpt/video/7627875864797056273", "h": "taki.gpt", "n": "Taki Wong | AI For Business", "c": "setup", "t": "Five moves that make you a top-1% Claude user", "k": "A quick starter checklist for getting far better answers from day one.", "p": 951600, "l": 41900, "d": "1776006000", "img": "thumbs/7627875864797056273.jpg"}, {"id": "7625456222711467277", "u": "https://www.tiktok.com/@sabrina_ramonov/video/7625456222711467277", "h": "sabrina_ramonov", "n": "Sabrina Ramonov 🍄", "c": "setup", "t": "3 productivity tips most people miss", "k": "A morning brief from a scheduled task, auto-suggested skills, and a prompt ending that makes Claude ask clarifying questions first.", "p": 57100, "l": 3574, "d": "1775439901", "img": "thumbs/7625456222711467277.jpg"}, {"id": "7617909132439391496", "u": "https://www.tiktok.com/@nocode.joshua/video/7617909132439391496", "h": "nocode.joshua", "n": "nocode.joshua", "c": "setup", "t": "Things you didn't know Claude could do", "k": "Connect a scraping tool like Apify and ask for a research report full of business and content ideas.", "p": 103700, "l": 4316, "d": "1773682693", "img": "thumbs/7617909132439391496.jpg"}, {"id": "7704733954410122509", "u": "https://www.tiktok.com/@leadwithzoe/video/7704733954410122509", "h": "leadwithzoe", "n": "Zoe Lu", "c": "artifacts", "t": "Learn Claude in two hours: build a life dashboard", "k": "Connect email and calendar, create an artifact, then talk it into shape with the microphone.", "p": 59500, "l": 4487, "d": "1793898174", "img": "thumbs/7704733954410122509.jpg"}, {"id": "7665475294194584833", "u": "https://www.tiktok.com/@cindiezhu/video/7665475294194584833", "h": "cindiezhu", "n": "cindiezhu", "c": "artifacts", "t": "Guides, calculators and planning dashboards", "k": "How one creator builds her everyday tools in the artifacts window just by talking.", "p": 5226, "l": 200, "d": "1784757602", "img": "thumbs/7665475294194584833.jpg"}, {"id": "7542925506031717663", "u": "https://www.tiktok.com/@sabrina_ramonov/video/7542925506031717663", "h": "sabrina_ramonov", "n": "Sabrina Ramonov 🍄", "c": "artifacts", "t": "Interactive diagrams and infographics for free", "k": "Make clickable charts and visuals as artifacts and edit the text directly.", "p": 29000, "l": 916, "d": "1756224225", "img": "thumbs/7542925506031717663.jpg"}, {"id": "7702918858113322247", "u": "https://www.tiktok.com/@techfren/video/7702918858113322247", "h": "techfren", "n": "Tech Friend AJ", "c": "artifacts", "t": "Swipe through 20 ideas: keep or kill", "k": "One card per idea, swipe to decide, then copy your answers back to Claude as a prompt.", "p": 709, "l": 12, "d": "1793475561", "img": "thumbs/7702918858113322247.jpg"}, {"id": "7668432826802523424", "u": "https://www.tiktok.com/@vibes.codes/video/7668432826802523424", "h": "vibes.codes", "n": "Alex Holloway | Vibecoding", "c": "artifacts", "t": "Live artifacts that update themselves", "k": "Trackers and KPI boards that refresh with real data instead of going stale.", "p": 122500, "l": 4175, "d": "1785446157", "img": "thumbs/7668432826802523424.jpg"}, {"id": "7681081754706332942", "u": "https://www.tiktok.com/@kevinstratvert/video/7681081754706332942", "h": "kevinstratvert", "n": "Kevin Stratvert", "c": "artifacts", "t": "Artifacts are incredibly powerful", "k": "A tour of what artifacts can do, plus plugging Claude into thousands of apps.", "p": 65400, "l": 2829, "d": "1788418800", "img": "thumbs/7681081754706332942.jpg"}, {"id": "7689274129563847950", "u": "https://www.tiktok.com/@dominiccapaci/video/7689274129563847950", "h": "dominiccapaci", "n": "Dominic", "c": "artifacts", "t": "The underrated Artifacts tab", "k": "Docs, slides and designs from a single prompt, in a tab most people never click.", "p": 14600, "l": 530, "d": "1790298665", "img": "thumbs/7689274129563847950.jpg"}, {"id": "7705143340919950599", "u": "https://www.tiktok.com/@practicalyai/video/7705143340919950599", "h": "practicalyai", "n": "practicalyai", "c": "artifacts", "t": "Stop your artifacts looking like AI slop", "k": "Use a design skill to turn generic-looking pages into polished ones.", "p": 12100, "l": 498, "d": "1793993486", "img": "thumbs/7705143340919950599.jpg"}, {"id": "7712117812009028867", "u": "https://www.tiktok.com/@morenicksaraev/video/7712117812009028867", "h": "morenicksaraev", "n": "morenicksaraev", "c": "artifacts", "t": "Install artifacts as real desktop apps", "k": "Build a tool, hit Install as app, and it opens in its own window on Mac or Windows.", "p": 1496, "l": 46, "d": "1795617362", "img": "thumbs/7712117812009028867.jpg"}, {"id": "7712031241096252673", "u": "https://www.tiktok.com/@future.with.ai98/video/7712031241096252673", "h": "future.with.ai98", "n": "Future Ai With Julian", "c": "artifacts", "t": "Turn anything Claude builds into an app", "k": "Open the artifact, then Share and Install as app.", "p": 704, "l": 23, "d": "1795597201", "img": "thumbs/7712031241096252673.jpg"}, {"id": "7711967793079422238", "u": "https://www.tiktok.com/@vibewithkevin/video/7711967793079422238", "h": "vibewithkevin", "n": "Vibe with Kevin", "c": "artifacts", "t": "Installable artifacts = personal software", "k": "Why app-style artifacts change how you use your computer.", "p": 1738, "l": 82, "d": "1795582425", "img": "thumbs/7711967793079422238.jpg"}, {"id": "7712033400856562966", "u": "https://www.tiktok.com/@maryannedamarzo/video/7712033400856562966", "h": "maryannedamarzo", "n": "The Marketing Engineer", "c": "artifacts", "t": "Read this before you click Install", "k": "What to know about artifact desktop apps before installing one.", "p": 1075, "l": 44, "d": "1795597688", "img": "thumbs/7712033400856562966.jpg"}, {"id": "7712207212143185166", "u": "https://www.tiktok.com/@mattpaige68/video/7712207212143185166", "h": "mattpaige68", "n": "Matt Paige | Learn AI", "c": "artifacts", "t": "Try it or skip it: artifact apps", "k": "A creator tests the artifact-to-app feature and gives a verdict.", "p": 912, "l": 31, "d": "1795638180", "img": "thumbs/7712207212143185166.jpg"}, {"id": "7694731596859002125", "u": "https://www.tiktok.com/@adam.souccar/video/7694731596859002125", "h": "adam.souccar", "n": "Adam Souccar", "c": "study", "t": "The Claude method for an organic chem exam", "k": "A student reports back after using Claude to prep for an ochem exam.", "p": 513700, "l": 65500, "d": "1791569341", "img": "thumbs/7694731596859002125.jpg"}, {"id": "7700299149589237005", "u": "https://www.tiktok.com/@k.buildsapps/video/7700299149589237005", "h": "k.buildsapps", "n": "Khang", "c": "study", "t": "Using Claude as a student to save time", "k": "Settings and habits for getting better study help, faster.", "p": 126100, "l": 10100, "d": "1792865621", "img": "thumbs/7700299149589237005.jpg"}, {"id": "7651746195999706382", "u": "https://www.tiktok.com/@k.buildsapps/video/7651746195999706382", "h": "k.buildsapps", "n": "Khang", "c": "study", "t": "Organise every class with Claude Projects", "k": "One project per subject so notes and context stay together.", "p": 51500, "l": 4002, "d": "1781561027", "img": "thumbs/7651746195999706382.jpg"}, {"id": "7708551946176662797", "u": "https://www.tiktok.com/@k.buildsapps/video/7708551946176662797", "h": "k.buildsapps", "n": "Khang", "c": "study", "t": "Set Claude up to over-prepare for midterms", "k": "A setup for turning course material into a full revision plan.", "p": 17700, "l": 1447, "d": "1794787141", "img": "thumbs/7708551946176662797.jpg"}, {"id": "7666048430472547606", "u": "https://www.tiktok.com/@theexamplanner/video/7666048430472547606", "h": "theexamplanner", "n": "The Exam Planner", "c": "study", "t": "The exam-coach prompt", "k": "Tell Claude your subject and exam date; it coaches you, supportive but firm.", "p": 49100, "l": 1723, "d": "1784890997", "img": "thumbs/7666048430472547606.jpg"}, {"id": "7709994784030510350", "u": "https://www.tiktok.com/@lareineesther.d/video/7709994784030510350", "h": "lareineesther.d", "n": "Esther | Med Student 🩺", "c": "study", "t": "A med student's first study website", "k": "She built an interactive study site with Claude and became a convert.", "p": 39800, "l": 4326, "d": "1795123064", "img": "thumbs/7709994784030510350.jpg"}, {"id": "7668812495284489503", "u": "https://www.tiktok.com/@ey.okorie/video/7668812495284489503", "h": "ey.okorie", "n": "Eyuche | M1", "c": "study", "t": "Med school study stack: Claude + NotebookLM", "k": "A first-year med student's favourite time-saving study tools.", "p": 40400, "l": 3855, "d": "1785534574", "img": "thumbs/7668812495284489503.jpg"}, {"id": "7710619176234241310", "u": "https://www.tiktok.com/@eastnewyorkgyal/video/7710619176234241310", "h": "eastnewyorkgyal", "n": "NENE 💕", "c": "study", "t": "A nursing student's Claude routine", "k": "How a nursing student has been using Claude since day one.", "p": 40100, "l": 5189, "d": "1795268440", "img": "thumbs/7710619176234241310.jpg"}, {"id": "7558460183689661726", "u": "https://www.tiktok.com/@dangalessandra/video/7558460183689661726", "h": "dangalessandra", "n": "ale", "c": "study", "t": "Summarise study notes in seconds", "k": "Drop notes in and get clean revision summaries.", "p": 4866, "l": 18, "d": "1759841162", "img": "thumbs/7558460183689661726.jpg"}, {"id": "7614327257884118302", "u": "https://www.tiktok.com/@ray_fu/video/7614327257884118302", "h": "ray_fu", "n": "Ray Fu", "c": "cowork", "t": "Set up Cowork so it works while you sleep", "k": "Hand Claude recurring jobs so they're done before you wake up.", "p": 405400, "l": 24200, "d": "1772848725", "img": "thumbs/7614327257884118302.jpg"}, {"id": "7620723386314001696", "u": "https://www.tiktok.com/@bramdmedia/video/7620723386314001696", "h": "bramdmedia", "n": "Bram D Media", "c": "cowork", "t": "Scheduled tasks on your laptop", "k": "Automate anything Cowork can do so it runs around the clock.", "p": 48000000, "l": 56000, "d": "1774337945", "img": "thumbs/7620723386314001696.jpg"}, {"id": "7615768741267115271", "u": "https://www.tiktok.com/@brooke_wrightmode/video/7615768741267115271", "h": "brooke_wrightmode", "n": "Brooke Wright", "c": "cowork", "t": "Scheduled tasks are the most underrated feature", "k": "Write a prompt once, pick daily or weekly, and Claude runs it for you.", "p": 24000, "l": 782, "d": "1773184343", "img": "thumbs/7615768741267115271.jpg"}, {"id": "7624133003232480519", "u": "https://www.tiktok.com/@nocode.joshua/video/7624133003232480519", "h": "nocode.joshua", "n": "nocode.joshua", "c": "cowork", "t": "5 Cowork tasks you should automate", "k": "Repetitive jobs worth handing over first.", "p": 189400, "l": 8618, "d": "1775131799", "img": "thumbs/7624133003232480519.jpg"}, {"id": "7639854737268935958", "u": "https://www.tiktok.com/@willfrancis24/video/7639854737268935958", "h": "willfrancis24", "n": "Will Francis - AI + Marketing", "c": "cowork", "t": "A simple guide to Claude agents", "k": "Turn Claude into an always-on colleague that does real work.", "p": 487600, "l": 26700, "d": "1778792301", "img": "thumbs/7639854737268935958.jpg"}, {"id": "7677288943720680726", "u": "https://www.tiktok.com/@willfrancis24/video/7677288943720680726", "h": "willfrancis24", "n": "Will Francis - AI + Marketing", "c": "cowork", "t": "How I set up every new Cowork project", "k": "A folder per project, a Claude.md for standing context, a memory.md for the running log.", "p": 79500, "l": 3333, "d": "1787508132", "img": "thumbs/7677288943720680726.jpg"}, {"id": "7647924979471813905", "u": "https://www.tiktok.com/@taki.gpt/video/7647924979471813905", "h": "taki.gpt", "n": "Taki Wong | AI For Business", "c": "cowork", "t": "5 things to do when you start Cowork", "k": "Settings and habits that make Cowork useful straight away.", "p": 45500, "l": 1767, "d": "1780758000", "img": "thumbs/7647924979471813905.jpg"}, {"id": "7691986600019905810", "u": "https://www.tiktok.com/@theaiimpact/video/7691986600019905810", "h": "theaiimpact", "n": "The AI Impact | AI Workflows", "c": "cowork", "t": "Chat and Cowork merged: change these settings", "k": "Set up your instructions and design system after the update.", "p": 18800, "l": 502, "d": "1790930199", "img": "thumbs/7691986600019905810.jpg"}, {"id": "7621471566571916565", "u": "https://www.tiktok.com/@jsushie/video/7621471566571916565", "h": "jsushie", "n": "Jeff Su", "c": "cowork", "t": "Cowork: the #1 thing to know", "k": "The core idea that makes Cowork click.", "p": 49600, "l": 2270, "d": "1774530000", "img": "thumbs/7621471566571916565.jpg"}, {"id": "7639511608493935894", "u": "https://www.tiktok.com/@nicksadler.io/video/7639511608493935894", "h": "nicksadler.io", "n": "nicksadler.io", "c": "cowork", "t": "Automate your recurring work in 9 steps", "k": "Schedule tasks, connect tools and build a system that runs without you.", "p": 482200, "l": 29200, "d": "1778712421", "img": "thumbs/7639511608493935894.jpg"}, {"id": "7702320187445415199", "u": "https://www.tiktok.com/@quad_star/video/7702320187445415199", "h": "quad_star", "n": "Quadstar", "c": "cowork", "t": "Let Claude browse for you", "k": "Connect Claude in Chrome so Claude can do web tasks for you.", "p": 5195, "l": 116, "d": "1793653200", "img": "thumbs/7702320187445415199.jpg"}, {"id": "7676257354047966494", "u": "https://www.tiktok.com/@aiwithken/video/7676257354047966494", "h": "aiwithken", "n": "Ken | Founder & UGC Creator", "c": "cowork", "t": "Cowork tip: auto save", "k": "A small habit so finished work always lands somewhere safe.", "p": 3318, "l": 89, "d": "1787267950", "img": "thumbs/7676257354047966494.jpg"}, {"id": "7701047538798824710", "u": "https://www.tiktok.com/@george.automates/video/7701047538798824710", "h": "george.automates", "n": "george.automates", "c": "cowork", "t": "Build your own AI agents", "k": "A walkthrough of making a custom agent with Claude.", "p": 210500, "l": 10200, "d": "1793072100", "img": "thumbs/7701047538798824710.jpg"}, {"id": "7697000653733891346", "u": "https://www.tiktok.com/@nocode.joshua/video/7697000653733891346", "h": "nocode.joshua", "n": "nocode.joshua", "c": "skills", "t": "5 skills almost nobody knows about", "k": "Including a chief-of-staff skill that runs a team of agents toward one goal.", "p": 1400000, "l": 102100, "d": "1792097613", "img": "thumbs/7697000653733891346.jpg"}, {"id": "7700698054067834118", "u": "https://www.tiktok.com/@nocode.joshua/video/7700698054067834118", "h": "nocode.joshua", "n": "nocode.joshua", "c": "skills", "t": "5 skills every beginner needs", "k": "Which skills to install first, and what each one does.", "p": 850400, "l": 61200, "d": "1792958632", "img": "thumbs/7700698054067834118.jpg"}, {"id": "7658306354431528193", "u": "https://www.tiktok.com/@taki.gpt/video/7658306354431528193", "h": "taki.gpt", "n": "Taki Wong | AI For Business", "c": "skills", "t": "The only 5 skills you need", "k": "A find-skills skill, an engineering-process skill, memory across projects and more.", "p": 19600, "l": 674, "d": "1783436400", "img": "thumbs/7658306354431528193.jpg"}, {"id": "7699878603521101058", "u": "https://www.tiktok.com/@aiwithzygis/video/7699878603521101058", "h": "aiwithzygis", "n": "AI with Zygis", "c": "code", "t": "How to never hit your Claude Code limits", "k": "Habits that stretch your usage further.", "p": 335900, "l": 19100, "d": "1792767698", "img": "thumbs/7699878603521101058.jpg"}];
+const CATS=[["all","All"],["saved","Saved"],["study","Study"],["artifacts","Artifacts & apps"],["cowork","Cowork & automation"],["setup","Getting started"],["skills","Skills & Claude Code"],["mine","Added by me"]];
+const CL=Object.fromEntries(CATS);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,"")+"M":n>=1e3?(n/1e3).toFixed(n>=1e5?0:1).replace(/\.0$/,"")+"K":String(n||0);
+const mon=t=>new Date(t*1000).toLocaleDateString("en-AU",{month:"short",year:"numeric"});
+const plat=u=>/instagram\.com/i.test(u)?"Instagram":/tiktok\.com/i.test(u)?"TikTok":"Link";
+const base=IDEAS.map(o=>({...o,c:o.c==="code"?"skills":o.c,mine:false}));
+let mine=[],saved=new Set(),cat="all",db=null,assets=null,uid=null,savedDoc=null;
+try{saved=new Set(JSON.parse(localStorage.getItem("cib-saved")||"[]"))}catch(e){}
+const $=id=>document.getElementById(id);
+const grid=$("grid"),chips=$("chips"),q=$("q"),sort=$("sort");
+const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+const play='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="#fff"/></svg>';
+const grads={study:["#2563eb","#10255c"],artifacts:["#d4512a","#4f170a"],cowork:["#7a3ff2","#251051"],setup:["#c98c00","#4a3200"],skills:["#333","#000"],mine:["#0f7a8a","#06343b"]};
+
+function all(){return base.concat(mine)}
+function list(){
+  const term=q.value.trim().toLowerCase();
+  let r=all().filter(o=>cat==="all"||(cat==="saved"?saved.has(o.id):cat==="mine"?o.mine:o.c===cat));
+  if(term)r=r.filter(o=>[o.t,o.k,o.h,o.n,CL[o.c]].join(" ").toLowerCase().includes(term));
+  const s=sort.value;
+  r.sort((a,b)=>s==="new"?b.d-a.d:s==="likes"?b.l-a.l:(b.p-a.p)||(b.d-a.d));
+  return r;
+}
+function card(o){
+  const p=plat(o.u),safe=/^https:\/\//.test(o.u)?o.u:"#";
+  const [g1,g2]=grads[o.c]||grads.mine;
+  const img=o.img?`<img src="${esc(o.img)}" alt="" loading="lazy">`:`<div class="gen" style="--g1:${g1};--g2:${g2}">${esc(o.t)}</div>`;
+  const views=o.p?`<span class="views">${play}${fmt(o.p)}</span>`:"";
+  const by=[o.h?"@"+String(o.h).replace(/^@/,""):"",o.d?mon(o.d):""].filter(Boolean).join(" · ");
+  const on=saved.has(o.id);
+  return `<article class="card"><a class="hit" href="${esc(safe)}" target="_blank" rel="noopener"><div class="cover">${img}<span class="plat">${p}</span>${views}</div><h3>${esc(o.t)}</h3></a>
+  <p class="by">${esc(by)}</p>${o.k?`<p class="k">${esc(o.k)}</p>`:""}
+  <div class="foot"><span class="cat" style="--dot:var(--c-${o.mine?"mine":o.c})"><i></i>${esc(o.mine?CL[o.c]+" · mine":CL[o.c])}</span>
+  <span>${o.mine?`<button class="del" type="button" data-del="${esc(o.id)}">Remove</button>`:""}<button class="save" type="button" data-save="${esc(o.id)}" aria-pressed="${on}" aria-label="${on?"Unsave":"Save"} ${esc(o.t)}">${heart}</button></span></div></article>`;
+}
+function renderChips(){
+  const a=all();
+  const n=k=>k==="all"?a.length:k==="saved"?a.filter(o=>saved.has(o.id)).length:k==="mine"?mine.length:a.filter(o=>o.c===k).length;
+  chips.innerHTML=CATS.filter(([k])=>k!=="mine"||mine.length).map(([k,l])=>`<button class="chip" type="button" data-cat="${k}" aria-pressed="${cat===k}" style="--dot:var(--c-${k==="saved"?"artifacts":k})">${k==="all"||k==="saved"?"":"<i></i>"}${l} <span class="n">${n(k)}</span></button>`).join("");
+}
+function render(){
+  renderChips();
+  const r=list();
+  $("count").textContent=`${r.length} idea${r.length===1?"":"s"}${cat!=="all"?" in "+CL[cat]:""}${q.value.trim()?` matching “${q.value.trim()}”`:""}`;
+  grid.innerHTML=r.length?r.map(card).join(""):`<div class="empty">${cat==="saved"?"Nothing saved yet. Tap the heart on any idea to keep it here.":"No ideas match that. Try another word or topic."}</div>`;
+}
+chips.addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;cat=b.dataset.cat;try{localStorage.setItem("cib-cat",cat)}catch(x){}render()});
+q.addEventListener("input",render);sort.addEventListener("change",render);
+grid.addEventListener("click",async e=>{
+  const s=e.target.closest("[data-save]");
+  if(s){const id=s.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);persistSaved();render();return}
+  const d=e.target.closest("[data-del]");
+  if(d){if(d.dataset.armed!=="1"){d.dataset.armed="1";d.textContent="Sure?";setTimeout(()=>{if(d.isConnected){d.dataset.armed="";d.textContent="Remove"}},3000);return}
+    const id=d.dataset.del;mine=mine.filter(o=>o.id!==id);render();
+    if(db)try{await db.collection("ideas").doc(id).delete()}catch(x){}}
+});
+function persistSaved(){
+  try{localStorage.setItem("cib-saved",JSON.stringify([...saved]))}catch(e){}
+  if(savedDoc)savedDoc.set({ids:[...saved]}).catch(()=>{});
+}
+// add-idea sheet
+const veil=$("veil"),form=$("form");
+$("fCat").innerHTML=CATS.filter(([k])=>!["all","saved","mine"].includes(k)).map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
+function openSheet(){form.reset();$("fErr").textContent="";$("imgWrap").style.display=assets?"":"none";veil.classList.add("on");setTimeout(()=>$("fUrl").focus(),30)}
+function closeSheet(){veil.classList.remove("on");$("addBtn").focus()}
+$("addBtn").addEventListener("click",openSheet);$("cancel").addEventListener("click",closeSheet);
+veil.addEventListener("click",e=>{if(e.target===veil)closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&veil.classList.contains("on"))closeSheet()});
+form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const url=$("fUrl").value.trim(),err=$("fErr");
+  if(!/^https:\/\/\S+$/.test(url)){err.textContent="Paste a full link starting with https://";return}
+  if(!db){err.textContent="Saving ideas works on the published board while you're signed in to Claude. Open it from your artifacts and try again.";return}
+  const btn=$("saveIdea");btn.disabled=true;btn.textContent="Saving…";
+  try{
+    let img="";const f=$("fImg").files[0];
+    if(f&&assets){const a=await assets.upload(f);img="/_blob/"+a.id}
+    const id="m"+Date.now().toString(36);
+    const row={u:url,t:$("fTitle").value.trim()||"Saved "+plat(url)+" idea",h:$("fBy").value.trim().replace(/^@/,""),c:$("fCat").value,k:$("fNote").value.trim(),img,ts:Date.now()};
+    await db.collection("ideas").doc(id).set(row);
+    closeSheet();cat="mine";
+  }catch(x){err.textContent="Couldn't save that one. Please try again."}
+  finally{btn.disabled=false;btn.textContent="Save idea"}
+});
+function fromRow(id,r){const c=CL[r.c]&&!["all","saved","mine"].includes(r.c)?r.c:"setup";
+  return{id,u:String(r.u||""),t:String(r.t||"Saved idea").slice(0,90),h:String(r.h||"").slice(0,40),k:String(r.k||"").slice(0,200),c,img:/^\/_blob\/[\w-]+$/.test(r.img||"")?r.img:"",p:0,l:0,d:Math.floor((+r.ts||Date.now())/1000),mine:true}}
+try{const c=localStorage.getItem("cib-cat");if(c&&CL[c]&&c!=="mine")cat=c}catch(e){}
+render();
+(async()=>{
+  try{
+    if(!window.claude||!claude.use)return;
+    db=await claude.use("db");
+    try{assets=await claude.use("assets")}catch(e){assets=null}
+    if(!db)return;
+    const user=await claude.use("user");
+    if(user)try{uid=await user.id()}catch(e){}
+    db.collection("ideas").onSnapshot(s=>{mine=(s.docs||s||[]).map(d=>fromRow(d.id,typeof d.data==="function"?d.data():d));render()},()=>{});
+    if(uid){savedDoc=db.collection("data/users/"+uid).doc("saved");
+      const snap=await savedDoc.get();const v=snap&&(typeof snap.data==="function"?snap.data():snap);const ids=v&&Array.isArray(v.ids)?v.ids:null;
+      if(ids){ids.forEach(i=>saved.add(String(i)));render();persistSaved()}}
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>

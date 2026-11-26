@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Physiology Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+:root{
+  /* room */
+  --wall:#dde5e3;--tile:#d3dcda;--casing:#f7f8f5;--casing2:#eef1ef;--edge:#c6d0cd;--edge2:#aebbb8;
+  --bench:#28322f;--ink:#1c2523;--mute:#5b6866;--faint:#8b9795;
+  /* monitor */
+  --screen:#061110;--bezel:#2b3533;--ecg:#4be38a;--pleth:#3fd3f0;--resp:#f4d35e;--alarm:#ff4b4b;--scrtext:#e6f4ef;--scrmute:#6f8c86;
+  /* states */
+  --ok:#1f9d5c;--okbg:#e2f5ea;--bad:#d23b3b;--badbg:#fbe6e4;--blue:#1f6fb2;
+  /* tube caps (topic colours) */
+  --cap-cns1:#9b7fd4;--cap-cns2:#4fa3de;--cap-ans:#e3a72f;--cap-senses:#3dae78;--cap-systems:#d9475a;--cap-imported:#8a9592;
+  --f-ui:"IBM Plex Sans",system-ui,sans-serif;
+  --f-cond:"IBM Plex Sans Condensed","IBM Plex Sans",Arial Narrow,sans-serif;
+  --f-lcd:"Share Tech Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.45;overflow:hidden;-webkit-font-smoothing:antialiased;
+  background-color:var(--wall);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 280px),
+    linear-gradient(var(--tile) 1px,transparent 1px),linear-gradient(90deg,var(--tile) 1px,transparent 1px);
+  background-size:100% 100%,56px 56px,56px 56px;background-position:0 0,-1px -1px,-1px -1px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.app{height:100%;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+.gut{padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+
+/* instrument rail */
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px;
+  background:var(--casing);border-bottom:1px solid var(--edge);box-shadow:inset 0 -1px 0 #fff,0 8px 20px -12px rgba(28,45,42,.35);position:relative;z-index:3}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--f-cond);font-weight:600;font-size:20px;letter-spacing:.01em;white-space:nowrap}
+.led{width:9px;height:9px;border-radius:50%;background:#35d07f;box-shadow:0 0 0 2px #d7efe1,0 0 8px #35d07f}
+.seg{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--casing2);border:1px solid var(--edge);box-shadow:inset 0 1px 2px rgba(0,0,0,.08);overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{border:0;background:none;border-radius:7px;padding:6px 13px;font-family:var(--f-cond);font-weight:600;font-size:14px;color:var(--mute);white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 0 #fff inset,0 1px 3px rgba(20,40,35,.25)}
+.vitals{margin-left:auto;display:flex;align-items:stretch;gap:0;background:var(--screen);border:4px solid var(--bezel);border-radius:9px;
+  box-shadow:inset 0 0 14px rgba(0,0,0,.8),0 1px 0 #fff;overflow:hidden;height:50px}
+#ecg{width:150px;height:42px;display:block}
+.vital{display:grid;align-content:center;padding:0 10px;border-left:1px solid #12201e;min-width:58px}
+.vital small{font-size:10px;line-height:1;color:var(--scrmute);font-family:var(--f-cond);font-weight:600}
+.vital b{font-family:var(--f-lcd);font-weight:400;font-size:22px;line-height:1.05}
+.vital.hr b{color:var(--ecg)}.vital.acc b{color:var(--pleth)}.vital.days b{color:var(--resp)}
+.vital.alarm b{color:var(--alarm)}
+.switch{display:flex;align-items:center;gap:7px;border:1px solid var(--edge);background:var(--casing2);border-radius:8px;padding:6px 10px;font-family:var(--f-cond);font-weight:600;font-size:13px;color:var(--mute)}
+.switch i{width:26px;height:14px;border-radius:7px;background:#c3ccc9;position:relative;transition:background .15s}
+.switch i::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+.switch[aria-pressed="true"] i{background:var(--ok)}
+.switch[aria-pressed="true"] i::after{left:14px}
+
+/* layout */
+.main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;position:relative}
+.stage{position:relative;flex:1 1 55%;min-height:200px;overflow:hidden;margin:14px 18px 0;border-radius:14px;border:6px solid var(--bezel);
+  background:radial-gradient(ellipse at 50% 45%,#13201e 0%,#060d0c 75%);box-shadow:inset 0 0 30px rgba(0,0,0,.9),0 1px 0 #fff}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(75,227,138,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(75,227,138,.05) 1px,transparent 1px);background-size:40px 40px}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.app:not(.show3d) .stage{display:none}
+.scroll{flex:1 1 45%;min-height:0;overflow:auto;padding-top:18px;padding-bottom:28px}
+.app:not(.show3d) .scroll{flex:1 1 auto}
+.wrap{max-width:1040px;margin:0 auto;width:100%}
+.speclabel{position:absolute;top:12px;left:12px;background:#fbfcf9;color:var(--ink);border-radius:4px;padding:6px 10px 6px 14px;
+  font-family:var(--f-cond);font-size:13px;line-height:1.25;box-shadow:0 2px 6px rgba(0,0,0,.4);border-left:5px solid var(--cap-systems);max-width:60%}
+.speclabel b{font-weight:600;font-size:15px;display:block}
+.speclabel span{color:var(--mute)}
+.scalebar{position:absolute;bottom:12px;right:14px;color:var(--scrmute);font-family:var(--f-cond);font-size:12px;text-align:right;pointer-events:none}
+.reticle{position:absolute;inset:14px;pointer-events:none;
+  background:linear-gradient(var(--scrmute),var(--scrmute)) top left/18px 1px no-repeat,linear-gradient(var(--scrmute),var(--scrmute)) top left/1px 18px no-repeat,
+  linear-gradient(var(--scrmute),var(--scrmute)) top right/18px 1px no-repeat,linear-gradient(var(--scrmute),var(--scrmute)) top right/1px 18px no-repeat,
+  linear-gradient(var(--scrmute),var(--scrmute)) bottom left/18px 1px no-repeat,linear-gradient(var(--scrmute),var(--scrmute)) bottom left/1px 18px no-repeat,
+  linear-gradient(var(--scrmute),var(--scrmute)) bottom right/18px 1px no-repeat,linear-gradient(var(--scrmute),var(--scrmute)) bottom right/1px 18px no-repeat;opacity:.7}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-family:var(--f-cond);font-weight:600;font-size:12px;color:var(--ink);background:#fbfcf9;border-radius:3px;padding:2px 6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.lbl.on{background:var(--resp)}
+.tip{position:absolute;pointer-events:none;font-family:var(--f-cond);font-weight:600;font-size:13px;color:var(--ink);background:#fbfcf9;border-radius:4px;padding:4px 9px;transform:translate(14px,-50%);white-space:nowrap;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--scrmute);font-size:14px;padding:20px}
+</style>
+<style>
+/* type */
+.h1{font-family:var(--f-cond);font-weight:600;font-size:clamp(28px,3.6vw,38px);line-height:1.1;margin:0 0 6px;letter-spacing:-.005em}
+.h2{font-family:var(--f-cond);font-weight:600;font-size:20px;margin:0 0 10px}
+.lede{color:var(--mute);font-size:15.5px;line-height:1.55;max-width:66ch;margin:0}
+.section{margin-top:26px}
+.small{font-size:12.5px;color:var(--mute)}
+.btn{border:1px solid var(--edge2);background:linear-gradient(#fff,var(--casing2));border-radius:8px;padding:9px 15px;font-family:var(--f-cond);font-weight:600;font-size:14.5px;color:var(--ink);
+  box-shadow:0 1px 0 #fff inset,0 2px 0 var(--edge2)}
+.btn:hover{border-color:#8f9e9a}
+.btn:active{transform:translateY(1px);box-shadow:0 1px 0 #fff inset,0 1px 0 var(--edge2)}
+.btn.primary{background:linear-gradient(#2c7cc2,var(--blue));color:#fff;border-color:#185a92;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 2px 0 #134a78}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:default}
+kbd{font-family:var(--f-lcd);font-size:11.5px;border:1px solid var(--edge2);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#fff;color:var(--mute);margin-left:6px}
+.btn.primary kbd{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.35)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+
+/* tubes: topic toggles with a coloured cap */
+.rack{display:flex;gap:10px;flex-wrap:wrap;padding:12px 14px;background:var(--casing);border:1px solid var(--edge);border-radius:12px;box-shadow:0 1px 0 #fff inset}
+.tube{display:flex;align-items:stretch;border:1px solid var(--edge2);border-radius:999px;background:#fff;padding:0;overflow:hidden;font-family:var(--f-cond);font-weight:600;font-size:14px;color:var(--ink);opacity:.55}
+.tube::before{content:"";width:18px;background:var(--cap);border-right:1px solid rgba(0,0,0,.15);box-shadow:inset -3px 0 0 rgba(255,255,255,.25)}
+.tube span{padding:6px 12px 6px 9px}
+.tube small{font-family:var(--f-ui);font-weight:400;color:var(--mute);margin-left:4px}
+.tube.on{opacity:1;box-shadow:0 2px 0 var(--edge2)}
+.tube:hover{opacity:1}
+.focusbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:14px}
+.focusbar b{font-weight:600}
+
+/* instruments (mode cards) */
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.mode{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--casing);border:1px solid var(--edge);border-radius:12px;padding:15px 16px 13px;color:var(--ink);
+  box-shadow:0 1px 0 #fff inset,0 3px 0 var(--edge),0 10px 18px -14px rgba(20,40,35,.5);position:relative}
+.mode:hover{border-color:var(--edge2)}
+.mode:active{transform:translateY(2px);box-shadow:0 1px 0 #fff inset,0 1px 0 var(--edge)}
+.mode b{font-family:var(--f-cond);font-weight:600;font-size:19px;line-height:1.15}
+.mode .desc{font-size:13.5px;line-height:1.45;color:var(--mute);flex:1}
+.mode .meta{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--faint);margin-top:4px}
+.mode .meta em{font-style:normal;color:var(--ok);font-weight:600}
+.mode.hero{grid-column:span 2;grid-row:span 2;background:var(--bench);border-color:#1b2321;color:#eef4f2;box-shadow:0 3px 0 #141b19,0 14px 24px -14px rgba(0,0,0,.6);padding:20px 22px}
+.mode.hero b{font-size:28px}
+.mode.hero .desc{color:#a9bab6;font-size:15px;max-width:40ch}
+.mode.hero .meta{color:#7f938e}
+.mode.hero .meta em{color:var(--ecg)}
+.mode.hero .heroscreen{margin-top:10px;height:70px;border-radius:8px;background:var(--screen);border:3px solid #3a4644;box-shadow:inset 0 0 12px #000;overflow:hidden}
+.mode.hero canvas{width:100%;height:100%;display:block}
+.mode[disabled]{opacity:.45;cursor:default}
+.spotrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}
+.pill{border:1px solid var(--edge2);background:#fff;border-radius:999px;padding:5px 12px;font-family:var(--f-cond);font-weight:600;font-size:13.5px;color:var(--mute)}
+.pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* round: patient monitor */
+.round{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:860px;margin:0 auto}
+.monitor{width:100%;background:var(--screen);border:10px solid var(--bezel);border-radius:18px;color:var(--scrtext);padding:14px 18px 12px;
+  box-shadow:inset 0 0 40px rgba(0,0,0,.9),0 1px 0 #fff,0 18px 30px -18px rgba(0,0,0,.6);position:relative}
+.mrow{display:flex;justify-content:space-between;gap:12px;font-family:var(--f-cond);font-weight:600;font-size:13.5px}
+.mrow .ch{color:var(--ecg)}.mrow .src{color:var(--scrmute);text-align:right}
+#strip{width:100%;height:56px;display:block;margin:6px 0 2px}
+.prompt{font-family:var(--f-ui);font-size:clamp(19px,2.3vw,25px);line-height:1.38;color:var(--scrtext);text-align:center;max-width:46ch;margin:10px auto 6px;min-height:2.8em;display:flex;align-items:center;justify-content:center;text-wrap:balance}
+.prompt.term{font-family:var(--f-cond);font-weight:600;font-size:clamp(28px,4vw,42px);color:#fff}
+.prompt b{font-weight:600;color:var(--resp)}
+.numerics{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #15302b;margin-top:8px;padding-top:8px}
+.num{display:grid}
+.num small{font-family:var(--f-cond);font-weight:600;font-size:11.5px;color:var(--scrmute)}
+.num b{font-family:var(--f-lcd);font-weight:400;font-size:28px;line-height:1.05;font-variant-numeric:tabular-nums}
+.num.s b{color:var(--ecg)}.num.c b{color:var(--pleth)}.num.r b{color:var(--resp)}.num.t b{color:#fff}
+.num.t.low b{color:var(--alarm)}
+.num.c b.pop{animation:pop .28s}
+@keyframes pop{50%{transform:scale(1.3)}}
+.fb{min-height:1.5em;font-size:15px;text-align:center;color:var(--mute)}
+.fb.ok{color:var(--ok);font-weight:600}.fb.no{color:var(--bad)}
+.fb b{color:var(--ink);font-weight:600}
+.mfoot{display:flex;justify-content:space-between;align-items:center;width:100%;gap:10px;font-size:12.5px;color:var(--faint)}
+
+/* keypad answers */
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.opt{position:relative;text-align:left;background:linear-gradient(#fff,#f2f5f3);border:1px solid var(--edge2);border-radius:10px;padding:13px 14px 13px 48px;font-size:15px;line-height:1.38;color:var(--ink);
+  box-shadow:0 1px 0 #fff inset,0 3px 0 var(--edge2);min-height:56px}
+.opt.long{font-size:13.5px}
+.opt:hover{border-color:#82928e}
+.opt:active{transform:translateY(2px);box-shadow:0 1px 0 #fff inset,0 1px 0 var(--edge2)}
+.opt .k{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-family:var(--f-lcd);font-size:14px;color:var(--mute);width:26px;height:26px;border-radius:6px;display:grid;place-items:center;
+  background:linear-gradient(#f6f8f7,#dfe5e3);border:1px solid var(--edge2);box-shadow:0 1px 0 #fff inset}
+.opt.ok{background:var(--okbg);border-color:var(--ok);box-shadow:0 3px 0 var(--ok)}
+.opt.no{background:var(--badbg);border-color:var(--bad);box-shadow:0 3px 0 var(--bad)}
+.opt.fade{opacity:.45}
+.two .opt{text-align:center;padding:18px 14px;font-family:var(--f-cond);font-weight:600;font-size:19px}
+.two .opt .k{position:static;transform:none;display:inline-grid;margin-right:9px;vertical-align:2px}
+.lcd{width:100%;max-width:560px;background:#c4d4bc;border:6px solid var(--bezel);border-radius:10px;padding:10px 16px;font-family:var(--f-lcd);font-size:28px;color:#16251a;outline:none;text-align:center;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
+.lcd::placeholder{color:#7f927a}
+.lcd:focus{border-color:#3c4a47}
+.lcd.ok{background:#bfe6c9}.lcd.no{background:#efc7c2}
+.hint{font-size:13px;color:var(--mute);min-height:1.2em;text-align:center}
+.shake{animation:shake .26s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-2px)}}
+
+/* pathway builder */
+.seqlog{display:grid;gap:3px;margin:6px auto 0;max-width:620px;width:100%;font-family:var(--f-lcd);font-size:15px;color:var(--ecg)}
+.seqlog div{animation:tin .2s}
+.seqlog div i{font-style:normal;color:var(--scrmute);margin-right:10px}
+.seqleft{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
+.seqleft .opt{padding:10px 13px 10px 44px;min-height:0;font-size:14.5px}
+@keyframes tin{from{opacity:0;transform:translateX(-4px)}}
+</style>
+<style>
+/* lab report */
+.report{background:#fffefb;max-width:760px;margin:0 auto;border:1px solid #d8d6cc;border-radius:3px;padding:30px 34px 26px;position:relative;
+  box-shadow:0 1px 0 #fff inset,0 14px 30px -16px rgba(20,30,28,.45);font-size:14.5px}
+.report::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(90deg,var(--blue) 0 40px,#5d9fd6 40px 80px);opacity:.85}
+.rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px}
+.rhead h2{font-family:var(--f-cond);font-weight:700;font-size:24px;margin:0}
+.rhead dl{display:grid;grid-template-columns:auto auto;gap:1px 12px;margin:0;font-size:13px;color:var(--mute)}
+.rhead dt{text-align:right}.rhead dd{margin:0;color:var(--ink)}
+.rtable{width:100%;border-collapse:collapse;margin:4px 0 12px}
+.rtable th{font-family:var(--f-cond);font-weight:600;font-size:13px;color:var(--mute);text-align:left;border-bottom:1px solid #cfd6d3;padding:5px 6px}
+.rtable td{padding:7px 6px;border-bottom:1px solid #ebeee9}
+.rtable td.v{font-family:var(--f-lcd);font-size:18px}
+.rtable td.f{font-family:var(--f-cond);font-weight:700;color:var(--bad);width:28px}
+.rtable td.f.ok{color:var(--ok)}
+.rtrace{background:var(--screen);border-radius:6px;padding:6px;margin:4px 0 14px}
+.rtrace img{width:100%;height:56px;display:block}
+.stamp{align-self:center;transform:rotate(-7deg);border:3px solid var(--ok);color:var(--ok);border-radius:6px;padding:6px 12px;
+  font-family:var(--f-cond);font-weight:700;font-size:17px;line-height:1.1;text-align:center;opacity:.85;mix-blend-mode:multiply;background:rgba(255,255,255,.4)}
+.stamp.border{border-color:#c98a12;color:#c98a12}.stamp.abn{border-color:var(--bad);color:var(--bad)}
+.stamp small{display:block;font-weight:600;font-size:11.5px}
+.flags h3{font-family:var(--f-cond);font-weight:600;font-size:16px;margin:16px 0 6px}
+.flags ol{margin:0;padding-left:22px;line-height:1.5}
+.flags li{padding:3px 0}
+.flags li b{font-weight:600}
+.flags li::marker{color:var(--bad);font-family:var(--f-cond);font-weight:700}
+
+/* explore */
+.specinfo{background:#fffefb;border:1px solid var(--edge);border-left:8px solid var(--cap-systems);border-radius:6px;padding:14px 18px;box-shadow:0 8px 16px -14px rgba(0,0,0,.5)}
+.specinfo .partname{font-family:var(--f-cond);font-weight:600;font-size:clamp(24px,3vw,32px);line-height:1.1}
+.specinfo .what{font-size:15.5px;line-height:1.55;max-width:70ch;margin:4px 0 0}
+.facts{margin:8px 0 0;padding-left:18px;color:var(--mute);font-size:14.5px;line-height:1.55}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+
+/* lessons: folders with tabs */
+.folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:34px 14px;margin-top:40px}
+.folder{position:relative;background:#fffefb;border:1px solid var(--edge);border-radius:0 8px 8px 8px;padding:15px 16px 14px;display:grid;gap:8px;align-content:start;
+  border-top:5px solid var(--cap);box-shadow:0 8px 16px -14px rgba(0,0,0,.5)}
+.folder .tab{position:absolute;top:-22px;left:-1px;background:var(--cap);color:#fff;font-family:var(--f-cond);font-weight:600;font-size:12.5px;padding:2px 12px 1px;border-radius:6px 6px 0 0;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.folder b{font-family:var(--f-cond);font-weight:600;font-size:18px;line-height:1.2}
+.gauge{height:7px;background:#e3e8e6;border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.gauge i{display:block;height:100%;background:var(--cap,var(--ok))}
+.folder ol,.folder ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}
+details summary{font-family:var(--f-cond);font-weight:600;font-size:14px;color:var(--mute);cursor:pointer}
+.folder .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.folder .btn{padding:6px 11px;font-size:13.5px}
+
+/* chart (progress) */
+.chart{background:#fffefb;border:1px solid var(--edge);border-radius:6px;padding:20px 22px;box-shadow:0 8px 16px -14px rgba(0,0,0,.5)}
+.obs{display:flex;gap:30px;flex-wrap:wrap;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+.obs div{display:grid}
+.obs small{font-family:var(--f-cond);font-weight:600;font-size:13px;color:var(--mute)}
+.obs b{font-family:var(--f-lcd);font-weight:400;font-size:34px;line-height:1.1}
+.ctable{width:100%;border-collapse:collapse;font-size:14.5px}
+.ctable td{padding:8px 6px;border-bottom:1px solid #ebeee9;vertical-align:middle}
+.ctable td.n{font-family:var(--f-lcd);text-align:right;white-space:nowrap;font-size:15px}
+.ctable td.g{width:45%}
+.capdot{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--cap);margin-right:8px;vertical-align:-1px}
+.flaglist{margin:0;padding-left:22px;line-height:1.5;font-size:14.5px}
+.flaglist li{padding:3px 0}
+.flaglist li::marker{color:var(--bad)}
+
+/* import */
+.area{width:100%;min-height:200px;background:#fffefb;border:1px solid var(--edge2);border-radius:8px;padding:12px 14px;font-family:var(--f-lcd);font-size:14px;color:var(--ink);resize:vertical;box-shadow:inset 0 1px 3px rgba(0,0,0,.08)}
+.fmt{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;background:#fffefb;border:1px solid var(--edge);border-radius:6px}
+.fmt td{padding:7px 12px;border-bottom:1px solid #ebeee9}
+.fmt td:first-child{font-family:var(--f-lcd);white-space:nowrap}
+.fmt td:last-child{color:var(--mute)}
+.file{font-size:13px;color:var(--mute)}
+.steps{margin:14px 0 0;padding-left:22px;line-height:1.6;max-width:70ch}
+.steps li{padding:2px 0}
+.drop{display:grid;place-items:center;gap:4px;text-align:center;margin-top:16px;padding:28px 18px;border:2px dashed var(--edge2);border-radius:12px;background:var(--casing);cursor:pointer;position:relative}
+.drop:hover,.drop.over{border-color:var(--blue);background:#eef5fb}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop b{font-family:var(--f-cond);font-weight:600;font-size:19px}
+.drop span{color:var(--mute);font-size:14px}
+.drop:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.queue{display:grid;gap:8px;margin-top:12px}
+.qrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;background:#fffefb;border:1px solid var(--edge);border-radius:8px;padding:11px 14px}
+.qrow b{font-weight:600}
+.qrow details{margin-top:4px}
+.qrow ul{margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}
+.qled{width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--faint)}
+.qrow.reading .qled,.qrow.converting .qled{background:var(--resp);animation:blink 1s steps(2) infinite}
+.qrow.ready .qled{background:#35d07f}.qrow.error .qled{background:var(--bad)}
+.small.err{color:var(--bad)}
+@keyframes blink{50%{opacity:.25}}
+.saverow{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:4px}
+.saverow label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-family:var(--f-cond);font-weight:600}
+.textin{border:1px solid var(--edge2);border-radius:8px;padding:8px 11px;background:#fff;font-size:15px;min-width:240px;color:var(--ink)}
+
+.modal{position:fixed;inset:0;background:rgba(20,30,28,.45);display:grid;place-items:center;z-index:40}
+.modal > div{background:var(--casing);border:1px solid var(--edge);border-radius:12px;padding:20px 22px;max-width:390px;display:grid;gap:4px;box-shadow:0 20px 40px -20px rgba(0,0,0,.6)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--screen);color:var(--ecg);border:3px solid var(--bezel);border-radius:8px;padding:8px 15px;font-family:var(--f-lcd);font-size:14px;z-index:50}
+
+@media (max-width:900px){.modes{grid-template-columns:repeat(2,1fr)}.mode.hero{grid-row:auto}}
+@media (max-width:640px){
+  .top{gap:10px}.top .seg{order:3;width:100%}.seg button{padding:6px 10px}
+  .gut{padding-left:max(13px,env(safe-area-inset-left,0px));padding-right:max(13px,env(safe-area-inset-right,0px))}
+  .brand{font-size:17px;gap:7px}
+  .vitals{margin-left:auto;height:42px;border-width:3px}#ecg{width:52px}.vital{min-width:40px;padding:0 6px}.vital b{font-size:17px}.vital.days{display:none}
+  .switch{padding:6px 8px}
+  .mrow{font-size:12px}#strip{height:40px}.num b{font-size:22px}
+  .switch span{display:none}
+  .modes{grid-template-columns:1fr}.mode.hero{grid-column:auto}
+  .opts{grid-template-columns:1fr}.opts.two{grid-template-columns:1fr 1fr}
+  .numerics{grid-template-columns:repeat(2,1fr);gap:6px}
+  .monitor{border-width:7px;padding:12px 12px 10px}
+  .stage{margin:10px 10px 0}
+  .report{padding:24px 18px}.stamp{align-self:flex-start;transform:rotate(-3deg)}
+  .rhead{flex-direction:column}
+}
+@media (hover:none){.opt .k,.two .opt .k,.mfoot .keys{display:none}.opt{padding-left:14px}.seqleft .opt{padding-left:13px}}
+@media (prefers-reduced-motion:reduce){.shake,.num.c b.pop,.qrow .qled{animation:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top gut">
+    <div class="brand"><span class="led" aria-hidden="true"></span>Physiology Lab</div>
+    <nav class="seg" id="nav" aria-label="Sections">
+      <button data-act="nav" data-v="train" aria-pressed="true">Train</button>
+      <button data-act="nav" data-v="explore" aria-pressed="false">Specimens</button>
+      <button data-act="nav" data-v="lessons" aria-pressed="false">Lectures</button>
+      <button data-act="nav" data-v="stats" aria-pressed="false">Chart</button>
+      <button data-act="nav" data-v="import" aria-pressed="false">Import</button>
+    </nav>
+    <div class="vitals" id="vitals" title="Heart rate rises with your combo. Acc is today's accuracy. Days is your streak.">
+      <canvas id="ecg" width="300" height="84" aria-hidden="true"></canvas>
+      <div class="vital hr"><small>HR</small><b id="vHr">64</b></div>
+      <div class="vital acc"><small>Acc %</small><b id="vAcc">--</b></div>
+      <div class="vital days"><small>Days</small><b id="vDays">0</b></div>
+    </div>
+    <button class="switch" id="soundBtn" data-act="sound" aria-pressed="true" aria-label="Sound"><i aria-hidden="true"></i><span>Sound</span></button>
+  </header>
+  <main class="main">
+    <section class="stage" id="stage">
+      <canvas id="gl" aria-label="3D specimen model"></canvas>
+      <div class="reticle" aria-hidden="true"></div>
+      <div class="labels" id="labels"></div>
+      <div class="speclabel" id="viewLabel"></div>
+      <div class="scalebar">Generated model, approximate<br>Drag to rotate, scroll or pinch to zoom</div>
+      <div class="tip" id="tip" hidden></div>
+      <div class="nogl" id="nogl" hidden>The 3D viewer could not load in this browser. Every training mode still works.</div>
+    </section>
+    <section class="scroll gut" id="scroll"><div class="wrap" id="view"></div></section>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="modal" id="modal" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ========== helpers ========== */
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().replace(/['’]s\b/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\b(the|a|an)\b/g,' ').replace(/\s+/g,' ').trim();
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+const now=()=>performance.now();
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function lev(a,b){
+  if(Math.abs(a.length-b.length)>2) return 9;
+  const d=Array.from({length:a.length+1},(_,i)=>[i]);
+  for(let j=1;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length];
+}
+let toastT;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200);}
+function confirmBox(msg,yes,onYes){
+  const m=$('#modal');
+  m.innerHTML=`<div><div class="lede" style="color:var(--ink)">${esc(msg)}</div><div class="actions"><button class="btn danger" id="mYes">${esc(yes)}</button><button class="btn" id="mNo">Cancel</button></div></div>`;
+  m.hidden=false;
+  $('#mYes').onclick=()=>{m.hidden=true;onYes();};
+  $('#mNo').onclick=()=>{m.hidden=true;};
+}
+
+/* ========== storage (this browser only) ========== */
+const store={
+  get(k,d){try{const v=localStorage.getItem('physlab2.'+k);return v?JSON.parse(v):d;}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem('physlab2.'+k,JSON.stringify(v));}catch(e){}}
+};
+let SRS=store.get('srs',{});            /* key -> {b:box 0..5, n:seen, w:wrong, t:last time} */
+let BEST=store.get('best',{});          /* mode -> best score */
+let DAYS=store.get('days',{});          /* date -> {n,c} */
+let PREF=store.get('pref',{groups:null,sound:true,labels:false});
+let imported=store.get('imported',[]);
+const saveSRS=()=>store.set('srs',SRS);
+
+/* ========== sound ========== */
+let actx=null;
+function blip(kind){
+  if(!PREF.sound) return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;
+    o.type=kind==='ok'?'triangle':'sawtooth';
+    o.frequency.setValueAtTime(kind==='ok'?740:170,t);
+    if(kind==='ok') o.frequency.exponentialRampToValueAtTime(1100,t+.08);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(kind==='ok'?.08:.06,t+.01);
+    g.gain.exponentialRampToValueAtTime(.0001,t+(kind==='ok'?.14:.22));
+    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.25);
+  }catch(e){}
+}
+
+/* ========== geometry helpers (only run when Three.js loaded) ========== */
+const HAS3D=typeof window.THREE!=='undefined';
+const C={brain:0xe8aaa6,brain2:0xd08f8a,cord:0xf2d27a,nerve:0xf6ecc9,heart:0xb83a36,art:0xd0463c,vein:0x3f6fc2,
+  air:0xc9d6df,lung:0xe9a3a0,dia:0xd9975a,ghost:0x8fa3b8,bone:0xefe6c8,skin:0xe6b497,lab:0x9cc3e8,glow:0xf0b44c};
+const BONE=C.bone;
+function MAT(c,op=1){
+  return new THREE.MeshPhysicalMaterial({color:c,roughness:0.42,metalness:0.02,clearcoat:0.35,clearcoatRoughness:0.4,
+    transparent:op<1,opacity:op,depthWrite:op>=0.6,side:THREE.DoubleSide});
+}
+const V=p=>new THREE.Vector3(p[0],p[1],p[2]);
+function E(x,y,z,sx,sy,sz,c,op=1){const m=new THREE.Mesh(new THREE.SphereGeometry(1,36,24),MAT(c,op));m.position.set(x,y,z);m.scale.set(sx,sy,sz);return m;}
+function CY(a,b,r0,r1,c,op=1){
+  const A=V(a),B=V(b),d=B.clone().sub(A),len=d.length();
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,len,14),MAT(c,op));
+  m.position.copy(A).add(B).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  return m;
+}
+function surf(fn,nu,nv,c,op=1){
+  const pos=[],idx=[];
+  for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){const p=fn(i/nu,j/nv);pos.push(p[0],p[1],p[2]);}
+  for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+nu+1;idx.push(a,b,a+1,b,b+1,a+1);}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setIndex(idx);g.computeVertexNormals();
+  return new THREE.Mesh(g,MAT(c,op));
+}
+/* tube along points with radius varying along length (rFn: v 0..1 -> r) */
+function tubeVar(pts,rFn,c,op=1,nu=14,nv=48){
+  const curve=new THREE.CatmullRomCurve3(pts.map(V));
+  return surf((u,v)=>{
+    const p=curve.getPointAt(v),t=curve.getTangentAt(v).normalize();
+    const up=Math.abs(t.y)<0.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0);
+    const n=new THREE.Vector3().crossVectors(t,up).normalize();
+    const b=new THREE.Vector3().crossVectors(t,n);
+    const a=u*Math.PI*2,r=rFn(v);
+    const q=p.clone().addScaledVector(n,Math.cos(a)*r).addScaledVector(b,Math.sin(a)*r);
+    return [q.x,q.y,q.z];
+  },nu,nv,c,op);
+}
+/* organic folded blob */
+function blob(cx,cy,cz,sx,sy,sz,amp,freq,c,op=1,seed=0){
+  return surf((u,v)=>{
+    const th=u*Math.PI*2,ph=v*Math.PI;
+    const x=Math.sin(ph)*Math.cos(th),y=Math.cos(ph),z=Math.sin(ph)*Math.sin(th);
+    const d=1+amp*(Math.sin(freq*th+seed)*Math.sin(freq*ph*0.8)+0.5*Math.sin(freq*1.7*ph+seed*2)*Math.cos(freq*th*0.6));
+    return [cx+x*d*sx,cy+y*d*sy,cz+z*d*sz];
+  },64,40,c,op);
+}
+function heartChamber(cx,cy,cz,s,c){
+  return surf((u,v)=>{
+    const th=u*Math.PI*2,ph=v*Math.PI;
+    let x=Math.sin(ph)*Math.cos(th),y=Math.cos(ph),z=Math.sin(ph)*Math.sin(th);
+    const down=Math.max(0,-y),taper=1-0.45*down*down;
+    x=x*taper+0.35*down;z=z*taper*0.9;y=y*1.05;
+    return [cx+x*s,cy+y*s,cz+z*s];
+  },48,32,c);
+}
+function lungLobe(cx,cy,cz,sx,sy,sz,sign,c,op){
+  return surf((u,v)=>{
+    const th=u*Math.PI*2,ph=v*Math.PI;
+    let x=Math.sin(ph)*Math.cos(th),y=Math.cos(ph),z=Math.sin(ph)*Math.sin(th);
+    const lob=1+0.06*Math.abs(Math.sin(sign*3*th+y*2));
+    if(x*sign<0) x*=0.72;
+    if(y<0) y*=0.85;
+    return [cx+x*sx*lob,cy+y*sy,cz+z*sz];
+  },56,40,c,op);
+}
+function branchTree(start,dir,len,depth,r,c,out){
+  const A=V(start),d=V(dir).normalize(),B=A.clone().addScaledVector(d,len);
+  out.push(CY([A.x,A.y,A.z],[B.x,B.y,B.z],r,r*0.72,c));
+  if(depth<=0) return;
+  let side=new THREE.Vector3().crossVectors(d,new THREE.Vector3(0,0,1));
+  if(side.lengthSq()<1e-4) side=new THREE.Vector3(1,0,0);
+  side.normalize();
+  for(const s of [1,-1]){
+    const nd=d.clone().applyAxisAngle(side,s*0.6);
+    branchTree([B.x,B.y,B.z],[nd.x,nd.y,nd.z],len*0.72,depth-1,r*0.72,c,out);
+  }
+}
+function bump(v,centre,width){const x=(v-centre)/width;return Math.exp(-x*x);}
+/* spherical shell patch, polar axis = +z. a: angle from +z (a0..a1), b: around z (b0..b1). centre cz on z */
+function shell(r,a0,a1,b0,b1,c,op=1,cz=0){
+  return surf((u,v)=>{
+    const a=a0+(a1-a0)*v,b=b0+(b1-b0)*u;
+    return [r*Math.sin(a)*Math.cos(b),r*Math.sin(a)*Math.sin(b),cz+r*Math.cos(a)];
+  },40,28,c,op);
+}
+/* flat ring facing +z at depth z */
+function ring(z,r0,r1,c,op=1){
+  return surf((u,v)=>{const b=u*Math.PI*2,r=r0+(r1-r0)*v;return [r*Math.cos(b),r*Math.sin(b),z];},48,4,c,op);
+}
+/* points on a circle arc in the plane spanned by unit vectors e1,e2 around centre */
+function arcPts(centre,e1,e2,R,a0,a1,n=24){
+  const out=[];
+  for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;
+    out.push([centre[0]+R*(Math.cos(a)*e1[0]+Math.sin(a)*e2[0]),centre[1]+R*(Math.cos(a)*e1[1]+Math.sin(a)*e2[1]),centre[2]+R*(Math.cos(a)*e1[2]+Math.sin(a)*e2[2])]);}
+  return out;
+}
+
+/* ---------- systems (organic models). Parts are pickable; body is ghosted for context. ---------- */
+const SYSTEMS={};
+SYSTEMS.nervous={name:'Nervous system',short:'Nervous',goals:[
+  'Name the main regions of the brain and spinal cord.',
+  'Describe what the brainstem controls.',
+  'Distinguish sensory from motor nerve fibres.'],
+ parts:[
+  {id:'cerebrum',name:'Cerebrum',alt:['cerebral hemispheres'],
+   what:'Largest part of the brain. Controls voluntary movement, sensation, language and higher thought.',
+   facts:['Two hemispheres joined by the corpus callosum','The folded cortex increases surface area'],
+   build:()=>[blob(0.45,7.25,0.25,0.85,0.8,0.9,0.045,6,C.brain,1,0.3),blob(-0.45,7.25,0.25,0.85,0.8,0.9,0.045,6,C.brain,1,1.7)]},
+  {id:'cerebellum',name:'Cerebellum',alt:[],
+   what:'Sits beneath the occipital lobes. Coordinates movement, balance and motor learning.',
+   facts:['Holds most of the brain\'s neurones despite being a small fraction of its volume','Damage causes unsteady, clumsy movement'],
+   build:()=>[blob(0,6.0,-0.7,0.75,0.4,0.5,0.035,16,C.brain2,1,0.5)]},
+  {id:'brainstem',name:'Brainstem',alt:['medulla','medulla oblongata'],
+   what:'Connects the brain to the spinal cord. The medulla, pons and midbrain regulate breathing and heart rate.',
+   facts:['Medulla controls breathing and heart rate','Most cranial nerves (III to XII) arise here'],
+   build:()=>[tubeVar([[0,6.3,-0.15],[0,5.6,-0.25],[0,4.7,-0.3]],v=>0.17+0.06*bump(v,0.3,0.15),C.brain2)]},
+  {id:'spinal',name:'Spinal cord',alt:['cord'],
+   what:'Carries sensory information up to the brain and motor commands down to the body. Protected by the vertebral column.',
+   facts:['Swollen where the limb nerves leave (cervical and lumbar enlargements)','Tapers to the conus medullaris near L1 to L2'],
+   build:()=>[tubeVar([[0,4.7,-0.3],[0,2.5,-0.3],[0,0,-0.3],[0,-2.8,-0.25]],
+     v=>Math.max(0.04,0.15+0.05*bump(v,0.15,0.1)+0.06*bump(v,0.6,0.12)-0.1*Math.pow(Math.max(0,(v-0.9)/0.1),2)),C.cord)]},
+  {id:'vertebrae',name:'Vertebral column',alt:['vertebrae','spine','vertebra'],
+   what:'Stacked vertebrae that protect the spinal cord. Each has a body in front and an arch behind that encloses the canal.',
+   facts:['Vertebral canal holds the spinal cord and meninges','Intervertebral discs cushion the bodies'],
+   build:()=>{const out=[];for(let k=0;k<24;k++){const y=4.9-k*0.39;
+     out.push(E(0,y,0.12,0.42,0.19,0.34,BONE));
+     out.push(E(0,y,-0.5,0.3,0.17,0.2,BONE));
+     out.push(tubeVar([[0,y,-0.6],[0,y-0.02,-1.25]],()=>0.07,BONE));}
+     return out;}},
+  {id:'roots',name:'Spinal nerve roots',alt:['dorsal root','ventral root','spinal nerves'],
+   what:'Pairs of roots leave each spinal segment. Dorsal roots carry sensory input in; ventral roots carry motor output out.',
+   facts:['Dorsal root ganglia sit on the dorsal roots','Roots join to form mixed spinal nerves'],
+   build:()=>{const out=[];for(let n=0;n<31;n++){const y=4.6-n*0.27;for(const s of [1,-1])
+     out.push(tubeVar([[0,y,-0.25],[s*0.6,y-0.05,-0.45],[s*1.2,y-0.15,-0.3]],()=>0.04,C.nerve));}
+     return out;}},
+  {id:'nerves',name:'Peripheral nerves',alt:['peripheral nerve','nerves'],
+   what:'Carry signals between the central nervous system and the rest of the body.',
+   facts:['Sensory (afferent) fibres carry information in','Motor (efferent) fibres carry commands out'],
+   build:()=>{const out=[];for(const s of [1,-1]){
+     out.push(tubeVar([[0,3.7,-0.3],[s*1.2,4.2,0],[s*2.2,4.1,0.05],[s*2.9,2.0,0.1],[s*3.3,-0.6,0.3]],v=>0.09-0.035*v,C.nerve));
+     out.push(tubeVar([[0,-1.0,-0.3],[s*0.7,-2.0,0],[s*0.9,-4.5,0.1],[s*1.0,-6.9,0.2]],v=>0.1-0.04*v,C.nerve));}
+     return out;}}
+ ]};
+
+SYSTEMS.cardio={name:'Cardiovascular system',short:'Cardiovascular',goals:[
+  'Trace the path of blood through the heart and great vessels.',
+  'Identify which vessels carry oxygenated and deoxygenated blood.',
+  'Explain why the left ventricle wall is the thickest.'],
+ parts:[
+  {id:'heart',name:'Heart',alt:[],
+   what:'Muscular pump with four chambers. The left ventricle has the thickest wall because it pumps blood to the whole body.',
+   facts:['The right side pumps to the lungs; the left side pumps to the body','Valves keep blood flowing one way'],
+   build:()=>[heartChamber(0.55,2.3,0.7,1.25,C.heart),heartChamber(-0.25,2.5,1.0,0.95,0x9c2f2e),
+              tubeVar([[1.7,2.5,0.6],[1.2,1.9,1.15],[0.5,1.5,1.25],[-0.2,1.6,1.05]],()=>0.07,C.art),
+              tubeVar([[0.9,2.0,0.9],[0.5,1.2,1.1],[0.2,0.8,1.0]],()=>0.05,C.art)]},
+  {id:'aorta',name:'Aorta',alt:[],
+   what:'Largest artery. Carries oxygenated blood from the left ventricle to the systemic circulation.',
+   facts:['The arch gives rise to branches supplying the head and arms','Descends through the thorax and abdomen'],
+   build:()=>[tubeVar([[0.9,2.0,0.6],[0.95,3.5,0.5],[0.6,4.6,0.1],[0.0,4.9,-0.3],[0.5,4.2,-0.4],[0.5,2.5,-0.4],[0.4,0.8,-0.35]],v=>0.3-0.08*v,C.art),
+              tubeVar([[0.0,4.9,-0.3],[-0.4,5.2,-0.2]],()=>0.12,C.art)]},
+  {id:'pulm_art',name:'Pulmonary artery',alt:['pulmonary trunk'],
+   what:'Carries deoxygenated blood from the right ventricle to the lungs.',
+   facts:['One of the few arteries carrying deoxygenated blood','Splits into left and right branches'],
+   build:()=>[tubeVar([[-0.2,2.6,0.8],[-0.6,3.3,0.7],[-1.0,3.8,0.5]],()=>0.22,C.art),
+              tubeVar([[-1.0,3.8,0.5],[-1.6,3.9,0.2]],()=>0.16,C.art),
+              tubeVar([[-1.0,3.8,0.5],[-0.2,3.9,-0.4],[0.4,3.7,-0.4]],()=>0.16,C.art)]},
+  {id:'pulm_vein',name:'Pulmonary veins',alt:['pulmonary vein'],
+   what:'Carry oxygenated blood from the lungs to the left atrium.',
+   facts:['Usually four veins, two from each lung','The only veins that carry oxygenated blood'],
+   build:()=>[tubeVar([[1.7,3.5,0.1],[1.1,3.5,0.5],[0.45,3.1,0.8]],()=>0.14,C.vein),
+              tubeVar([[-1.7,3.5,0.1],[-1.1,3.4,0.55],[-0.45,3.2,0.8]],()=>0.14,C.vein)]},
+  {id:'svc',name:'Superior vena cava',alt:['SVC'],
+   what:'Returns deoxygenated blood from the head, neck and upper limbs to the right atrium.',
+   facts:['Carries blood from above the diaphragm, excluding the heart'],
+   build:()=>[tubeVar([[-0.3,5.3,0.1],[-0.4,4.1,0.4],[-0.4,3.1,0.7]],v=>0.2+0.03*v,C.vein)]},
+  {id:'ivc',name:'Inferior vena cava',alt:['IVC'],
+   what:'Returns deoxygenated blood from the lower body to the right atrium.',
+   facts:['The largest vein in the body','Passes through the diaphragm'],
+   build:()=>[tubeVar([[-0.4,2.3,0.7],[-0.4,1.0,0.3],[-0.4,-1.5,0.0]],v=>0.27-0.04*v,C.vein)]}
+ ]};
+
+SYSTEMS.respiratory={name:'Respiratory system',short:'Respiratory',goals:[
+  'Trace the airway from the trachea to the alveoli.',
+  'Explain the role of the diaphragm in inspiration.',
+  'Compare the right and left main bronchi.'],
+ parts:[
+  {id:'trachea',name:'Trachea',alt:['windpipe'],
+   what:'Windpipe, held open by C-shaped cartilage rings. Carries air to the bronchi.',
+   facts:['Lined with ciliated epithelium that moves mucus upward','Divides at the carina'],
+   build:()=>{const out=[tubeVar([[0,5.0,0.0],[0,4.1,0.1],[0,3.1,0.1]],v=>0.3,C.air)];
+     for(let k=0;k<14;k++){const y=4.9-k*0.12; out.push(tubeVar([[0.31,y,0.05],[0,y,0.36],[-0.31,y,0.05]],()=>0.025,0xb9c7d1));}
+     return out;}},
+  {id:'bronchi',name:'Bronchi',alt:['bronchus','main bronchi'],
+   what:'The trachea divides into the right and left main bronchi, which enter each lung.',
+   facts:['The right main bronchus is wider, shorter and more vertical','They keep dividing into smaller bronchi'],
+   build:()=>[tubeVar([[0,3.1,0.1],[-0.6,2.8,0.1],[-1.2,2.35,0.0]],v=>0.2-0.03*v,C.air),
+              tubeVar([[0,3.1,0.1],[0.6,2.8,0.1],[1.2,2.35,0.0]],v=>0.19-0.03*v,C.air)]},
+  {id:'bronchioles',name:'Bronchioles',alt:['bronchiole'],
+   what:'Narrow branching airways that end in alveolar sacs, where gas exchange takes place.',
+   facts:['Bronchioles contain no cartilage','Alveoli give a very large surface area for diffusion'],
+   build:()=>{const out=[];branchTree([-1.2,2.35,0],[-0.8,-0.5,0.1],1.1,5,0.13,C.air,out);branchTree([1.2,2.35,0],[0.8,-0.5,0.1],1.0,5,0.12,C.air,out);return out;}},
+  {id:'lungs',soft:true,name:'Lungs',alt:['lung'],
+   what:'Spongy organs containing alveoli. The right lung has three lobes and the left has two.',
+   facts:['The left lung has a cardiac notch to make room for the heart','Each lung is covered by pleura'],
+   build:()=>[lungLobe(-1.5,2.7,0.05,0.95,1.05,1.05,-1,C.lung,0.42),lungLobe(-1.6,1.6,0.1,1.0,0.8,1.05,-1,0xd98c8a,0.42),
+              lungLobe(1.5,2.4,0.0,0.9,1.5,1.0,1,C.lung,0.42),lungLobe(1.55,1.4,0.05,0.9,0.85,0.95,1,0xd98c8a,0.42)]},
+  {id:'diaphragm',name:'Diaphragm',alt:[],
+   what:'Main muscle of breathing. Contracts and flattens during inspiration, increasing thoracic volume.',
+   facts:['Supplied by the phrenic nerve','Relaxes passively during quiet expiration'],
+   build:()=>[surf((u,v)=>{const th=u*Math.PI*2,r=v;const x=Math.cos(th)*r*2.1,z=Math.sin(th)*r*1.3;
+       const y=0.9+0.45*(1-r*r)*(x>0?1:0.9)*0.5-0.02*x;return [x,y,z+0.1];},36,14,C.dia)]}
+ ]};
+
+/* cells: a neuron and a red blood cell (not to scale with each other) */
+SYSTEMS.cells={name:'Cells: neuron and red blood cell',short:'Cells',noBody:true,goals:[
+  'Describe the parts of a neurone and the direction signals travel.',
+  'Explain how myelin and the nodes of Ranvier speed conduction.',
+  'Relate the shape of a red blood cell to its function.'],
+ parts:[
+  {id:'soma',name:'Cell body (soma)',alt:['soma','cell body'],
+   what:'Contains the nucleus and most organelles. Integrates signals arriving from the dendrites.',
+   facts:['Holds the nucleus and the protein-making machinery','Decides whether an action potential is generated at the axon hillock'],
+   build:()=>[blob(-4.6,0,0,1.0,0.92,0.9,0.025,5,0xe2a8a2,1,0.4),
+              E(-4.6,0,0,0.42,0.42,0.42,0x9d8fd0),
+              E(-4.2,-0.2,0.2,0.18,0.18,0.18,0x7d6fb3)]},
+  {id:'dendrites',name:'Dendrites',alt:['dendrite'],
+   what:'Branched extensions that receive signals from other neurones at synapses.',
+   facts:['Increase the surface area available for synapses','Carry graded potentials toward the cell body'],
+   build:()=>{const out=[];
+     branchTree([-5.5,0.4,0],[-1,0.7,0.3],1.5,3,0.13,0xe9b7b1,out);
+     branchTree([-5.5,-0.3,0],[-1,-0.5,0.2],1.4,3,0.12,0xe9b7b1,out);
+     branchTree([-4.6,0.9,0],[-0.3,1,0.4],1.5,3,0.12,0xe9b7b1,out);
+     branchTree([-4.6,-0.9,0],[-0.3,-1,-0.3],1.4,3,0.12,0xe9b7b1,out);
+     return out;}},
+  {id:'axon',name:'Axon',alt:['axon hillock'],
+   what:'Long fibre that carries the action potential away from the cell body.',
+   facts:['The action potential starts at the axon hillock','Conduction is faster when the axon is myelinated'],
+   build:()=>[tubeVar([[-3.6,0,0],[-1,0.1,0],[1.5,-0.05,0.05],[4,0,0]],()=>0.12,0xe5c28a)]},
+  {id:'myelin',name:'Myelin sheath',alt:['myelin','node of Ranvier','nodes of Ranvier'],
+   what:'Insulating layer wrapped around the axon in segments. Gaps between segments are the nodes of Ranvier.',
+   facts:['Made by Schwann cells in the PNS and oligodendrocytes in the CNS','Action potentials jump from node to node (saltatory conduction)'],
+   build:()=>{const out=[];for(let k=0;k<4;k++){const x0=-2.4+k*1.5;
+     out.push(CY([x0,0,0],[x0+1.2,0,0],0.22,0.22,0xf4f1e8));}
+     return out;}},
+  {id:'terminals',name:'Axon terminals',alt:['axon terminal','synaptic terminals'],
+   what:'Endings that release neurotransmitter into the synaptic cleft.',
+   facts:['Vesicles release neurotransmitter by exocytosis','Form synapses with the next cell'],
+   build:()=>{const out=[];
+     out.push(tubeVar([[4,0,0],[4.6,0.6,0.3]],()=>0.07,0xe5c28a));
+     out.push(tubeVar([[4,0,0],[4.7,-0.4,-0.2]],()=>0.07,0xe5c28a));
+     out.push(E(4.7,0.7,0.35,0.2,0.2,0.2,0xf0a24c));
+     out.push(E(4.8,-0.5,-0.2,0.2,0.2,0.2,0xf0a24c));
+     return out;}},
+  {id:'rbc',name:'Red blood cell',alt:['erythrocyte','RBC','red blood cell'],
+   what:'Biconcave disc packed with haemoglobin, which carries oxygen and carbon dioxide.',
+   facts:['The biconcave shape increases surface area for gas exchange','Mature mammalian red cells have no nucleus'],
+   build:()=>{const R=1.5;
+     const sheet=sgn=>surf((u,v)=>{
+       const th=u*Math.PI*2, r=v;
+       const z=sgn*R*Math.sqrt(Math.max(0,1-r*r))*(0.207+2.003*r*r-1.123*r*r*r*r);
+       return [5.8+Math.cos(th)*r*R, -4.2+Math.sin(th)*r*R, 0.3+z];
+     },48,20,0xa8222a);
+     return [sheet(1),sheet(-1)];}}
+ ]};
+
+/* eye: sagittal cut-away (outer coats shown on one half so the inside is visible); front of eye = +z */
+SYSTEMS.eye={name:'Eye',short:'Eye',noBody:true,rot:-1.05,goals:[
+  'Identify the coats, chambers and focusing structures of the eye.',
+  'Explain how the ciliary muscle and lens accommodate.',
+  'Trace light from the cornea to the retina.'],
+ parts:(()=>{const H0=Math.PI/2,H1=Math.PI*1.5;return [
+  {id:'sclera',name:'Sclera',alt:[],
+   what:'Tough white coat of fibrous connective tissue that protects the eye and keeps its shape.',
+   facts:['Continuous with the cornea at the front','Extraocular muscles attach to it'],
+   build:()=>[shell(3,0.5,Math.PI,H0,H1,0xf1ece2)]},
+  {id:'cornea',name:'Cornea',alt:[],
+   what:'Transparent dome at the front of the eye. Begins focusing light.',
+   facts:['Has no blood vessels','Does most of the eye\'s focusing'],
+   build:()=>[shell(1.9,0,0.86,0,Math.PI*2,0xcfe8f5,0.35,1.25)]},
+  {id:'chamber',soft:true,name:'Anterior chamber',alt:['aqueous humour','aqueous humor','anterior cavity'],
+   what:'Space behind the cornea filled with aqueous humour, which supplies nutrients and oxygen and removes waste.',
+   facts:['Aqueous humour circulates and drains continuously','Impaired drainage raises intraocular pressure (glaucoma)'],
+   build:()=>[E(0,0,2.68,1.25,1.25,0.38,0x9fd6e8,0.28)]},
+  {id:'iris',name:'Iris',alt:[],
+   what:'Pigmented ring with two layers of smooth muscle that change the size of the pupil.',
+   facts:['Controlled by the autonomic nervous system','Contains melanocytes that give eye colour'],
+   build:()=>[ring(2.25,0.55,1.45,0x4f7cab)]},
+  {id:'pupil',name:'Pupil',alt:[],
+   what:'Opening in the centre of the iris that lets light into the eye.',
+   facts:['Sympathetic activity dilates it','Parasympathetic activity constricts it'],
+   build:()=>[ring(2.245,0,0.55,0x05070a,0.9)]},
+  {id:'lens',name:'Lens',alt:[],
+   what:'Transparent structure filled with crystallin proteins that completes focusing onto the retina.',
+   facts:['Its cells have no nuclei or organelles','Damaged crystallins cloud it, forming a cataract'],
+   build:()=>[E(0,0,1.75,1.0,1.0,0.47,0xe3eef5,0.72)]},
+  {id:'ciliary',name:'Ciliary body',alt:['ciliary muscle','ciliary muscles'],
+   what:'Ring of smooth muscle around the lens. Contracts to round the lens for near vision and relaxes to flatten it for distance.',
+   facts:['Changing lens shape is called accommodation','Connected to the lens by suspensory ligaments'],
+   build:()=>[tubeVar(arcPts([0,0,1.95],[1,0,0],[0,1,0],1.62,0,Math.PI*2,48),()=>0.2,0xb0605a)]},
+  {id:'vitreous',soft:true,name:'Vitreous body',alt:['vitreous humour','vitreous humor','posterior cavity'],
+   what:'Gelatinous mass filling the posterior cavity. Stabilises the eye and holds the retina in place.',
+   facts:['Contains vitreous humour','Is not replaced once lost'],
+   build:()=>[E(0,0,-0.45,2.65,2.65,2.25,0xbfe3ea,0.12)]},
+  {id:'retina',name:'Retina',alt:[],
+   what:'Inner layer containing the photoreceptors (rods and cones), bipolar cells and ganglion cells.',
+   facts:['Rods for dim, black-and-white vision; cones for colour','Ganglion cell axons form the optic nerve'],
+   build:()=>[shell(2.82,0.78,Math.PI,H0,H1,0xe0866a)]},
+  {id:'choroid',name:'Choroid',alt:[],
+   what:'Dark, vascular layer between the retina and the sclera. Supplies blood to the outer retina.',
+   facts:['Pigment absorbs stray light','Continuous with the ciliary body and iris at the front'],
+   build:()=>[shell(2.9,0.62,Math.PI,H0,H1,0x6b2e2b)]},
+  {id:'macula',name:'Macula and fovea',alt:['macula','fovea','fovea centralis','macula lutea'],
+   what:'Central patch of the retina. Its centre, the fovea, is packed with cones and gives the sharpest vision.',
+   facts:['Damage here is macular degeneration','The fovea has almost no rods'],
+   build:()=>[E(-0.25,0.1,-2.76,0.32,0.32,0.07,0xf2c94c)]},
+  {id:'opticnerve',name:'Optic nerve',alt:['optic disc','optic disk'],
+   what:'Bundle of ganglion cell axons carrying visual signals toward the occipital lobe.',
+   facts:['Where it leaves the eye (optic disc) there are no photoreceptors: the blind spot','The two optic nerves meet at the optic chiasm'],
+   build:()=>[tubeVar([[-0.75,0.05,-2.7],[-1.05,0.05,-3.9],[-1.4,0.1,-5.4]],()=>0.42,C.nerve),E(-0.75,0.05,-2.74,0.36,0.36,0.06,0xf6e0b0)]}
+ ];})()};
+
+/* ear: coronal view, lateral = +x (right), medial = -x */
+function cochleaPts(){
+  const ax=[0.55,-0.15,0.82],L=Math.hypot(...ax),a=ax.map(x=>x/L);
+  let u=[a[2],0,-a[0]];const lu=Math.hypot(...u);u=u.map(x=>x/lu);
+  const w=[a[1]*u[2]-a[2]*u[1],a[2]*u[0]-a[0]*u[2],a[0]*u[1]-a[1]*u[0]];
+  const p0=[0.5,-0.6,0.7],out=[];
+  for(let i=0;i<=80;i++){const t=i/80,ang=t*2.6*Math.PI*2,r=0.62*(1-0.72*t),h=t*0.55;
+    out.push([0,1,2].map(k=>p0[k]+u[k]*r*Math.cos(ang)+w[k]*r*Math.sin(ang)+a[k]*h));}
+  return out;
+}
+SYSTEMS.ear={name:'Ear',short:'Ear',noBody:true,rot:0.25,goals:[
+  'Identify the structures of the external, middle and inner ear.',
+  'Trace a sound wave from the auricle to the cochlear nerve.',
+  'Identify the structures for static and dynamic equilibrium.'],
+ parts:[
+  {id:'auricle',name:'Auricle',alt:['pinna','external ear'],
+   what:'Visible external ear. Funnels sound waves into the auditory canal.',
+   facts:['Part of the external ear','Its loss reduces sound collection but does not stop hearing'],
+   build:()=>[blob(5.6,0.5,0,0.35,2.0,1.3,0.06,5,C.skin,1,0.7),
+              tubeVar(arcPts([5.75,0.6,0],[0,1,0],[0,0,1],1.6,-1.2,2.6,30),()=>0.16,C.skin)]},
+  {id:'canal',name:'External auditory canal',alt:['auditory canal','ear canal','external acoustic meatus'],
+   what:'Canal carrying sound from the auricle to the tympanic membrane.',
+   facts:['Part of the external ear','Lined with skin and wax-producing glands'],
+   build:()=>[tubeVar([[5.4,0.1,0],[4.3,0.25,0.15],[3.2,0.05,0.05],[2.45,0,0]],v=>0.42-0.08*v,C.skin,0.7)]},
+  {id:'tympanic',name:'Tympanic membrane',alt:['eardrum','ear drum'],
+   what:'Eardrum. Separates the external ear from the middle ear and vibrates with sound.',
+   facts:['Its vibration moves the auditory ossicles','A grommet through it drains glue ear'],
+   build:()=>{const m=E(2.35,0,0,0.05,0.5,0.45,0xe5d3b8);m.rotation.z=0.35;return [m];}},
+  {id:'middle',soft:true,name:'Middle ear cavity',alt:['tympanic cavity','middle ear'],
+   what:'Air-filled tympanic cavity containing the three auditory ossicles.',
+   facts:['Must contain air for normal hearing','Fluid build-up here is glue ear'],
+   build:()=>[E(1.75,0.15,0.05,0.75,0.75,0.55,0xc6dbe8,0.12)]},
+  {id:'malleus',name:'Malleus',alt:['hammer'],
+   what:'First auditory ossicle, attached to the tympanic membrane.',
+   facts:['Passes vibration to the incus','Order: malleus, incus, stapes'],
+   build:()=>[tubeVar([[2.25,-0.3,0],[2.2,0.2,0],[2.05,0.55,0]],v=>0.07+0.07*bump(v,0.9,0.15),BONE),E(2.02,0.6,0,0.15,0.17,0.15,BONE)]},
+  {id:'incus',name:'Incus',alt:['anvil'],
+   what:'Middle auditory ossicle, linking the malleus to the stapes.',
+   facts:['Passes vibration from the malleus to the stapes'],
+   build:()=>[E(1.75,0.55,0,0.17,0.15,0.14,BONE),tubeVar([[1.75,0.5,0],[1.65,0.1,0],[1.55,-0.05,0]],()=>0.05,BONE)]},
+  {id:'stapes',name:'Stapes',alt:['stirrup'],
+   what:'Last auditory ossicle. Its footplate sits in the oval window.',
+   facts:['Smallest bone in the body','Pushes on the oval window to move the perilymph'],
+   build:()=>[tubeVar([[1.52,-0.05,0],[1.32,0.1,0.12],[1.17,0,0.14]],()=>0.035,BONE),
+              tubeVar([[1.52,-0.05,0],[1.32,0.1,-0.12],[1.17,0,-0.14]],()=>0.035,BONE),
+              E(1.13,0,0,0.04,0.12,0.2,BONE)]},
+  {id:'oval',name:'Oval window',alt:[],
+   what:'Membrane-covered opening into the inner ear, moved by the stapes.',
+   facts:['Transfers vibration into the perilymph of the cochlea'],
+   build:()=>{const m=ring(0,0.13,0.22,0x7fb2ff);m.rotation.y=Math.PI/2;m.position.x=1.07;m.scale.y=0.7;return [m];}},
+  {id:'auditorytube',name:'Auditory tube',alt:['eustachian tube','pharyngotympanic tube'],
+   what:'Tube connecting the middle ear to the pharynx. Equalises pressure on both sides of the eardrum.',
+   facts:['Also called the Eustachian tube','Poor development or blockage can cause hearing problems'],
+   build:()=>[tubeVar([[1.6,-0.45,0.25],[1.0,-1.3,0.8],[0.2,-2.1,1.4],[-0.6,-2.6,1.9]],v=>0.13+0.12*v,0xd79a96)]},
+  {id:'vestibule',name:'Vestibule',alt:['utricle','saccule','utricle and saccule'],
+   what:'Central inner-ear chamber containing the utricle and saccule. Their maculae sense head position (static equilibrium).',
+   facts:['Maculae have hair cells under a membrane topped with otoliths','Tilting the head bends the stereocilia'],
+   build:()=>[blob(0.75,0.15,0,0.42,0.36,0.3,0.04,4,C.lab,1,0.3),E(0.8,-0.15,0.12,0.22,0.2,0.2,0x86b3dd)]},
+  {id:'canals',name:'Semicircular canals',alt:['semicircular canal','semicircular ducts'],
+   what:'Three fluid-filled canals at right angles to each other. Sense rotation of the head (dynamic equilibrium).',
+   facts:['Anterior, posterior and lateral canals','Spinning on rides strongly stimulates them'],
+   build:()=>[tubeVar(arcPts([0.45,0.35,-0.5],[1,0,0],[0,0,-1],0.55,0.3,5.7,30),()=>0.07,C.lab),
+              tubeVar(arcPts([0.65,0.95,-0.25],[0,1,0],[0,0,-1],0.6,-0.4,5.0,30),()=>0.07,C.lab),
+              tubeVar(arcPts([0.25,0.7,-0.75],[0,1,0],[1,0,0],0.6,-0.6,4.6,30),()=>0.07,C.lab)]},
+  {id:'cochlea',name:'Cochlea',alt:['organ of corti'],
+   what:'Spiral inner-ear tube. Its organ of Corti turns vibration into nerve signals.',
+   facts:['Sound moves the basilar membrane, bending hair-cell stereocilia against the tectorial membrane','About two and a half turns'],
+   build:()=>[tubeVar(cochleaPts(),v=>0.21*(1-0.6*v),C.lab,1,14,120)]},
+  {id:'cochlearnerve',name:'Cochlear nerve',alt:['auditory nerve','vestibulocochlear nerve'],
+   what:'Carries hearing signals from the cochlea to the brainstem.',
+   facts:['Route: inferior colliculus, then thalamus, then auditory cortex (temporal lobe)','Branch of the vestibulocochlear nerve (CN VIII)'],
+   build:()=>[tubeVar([[0.45,-0.5,0.55],[-0.6,-0.45,0.4],[-2.4,-0.3,0.2]],()=>0.14,C.nerve)]},
+  {id:'vestibularnerve',name:'Vestibular nerve',alt:[],
+   what:'Carries balance signals from the vestibule and semicircular canals.',
+   facts:['Much of its information goes to the cerebellum','Branch of the vestibulocochlear nerve (CN VIII)'],
+   build:()=>[tubeVar([[0.6,0.1,-0.05],[-0.6,0.05,0.05],[-2.4,-0.05,0.05]],()=>0.12,0xeedfa8)]}
+ ]};
+SYSTEMS.nervous.view='Whole body, front view';SYSTEMS.cardio.view='Heart and great vessels';SYSTEMS.respiratory.view='Airways and lungs';SYSTEMS.cells.view='Neurone and red blood cell, not to scale';SYSTEMS.eye.view='Sagittal cut-away';SYSTEMS.ear.view='Coronal view of the right ear';
+SYSTEMS.nervous.rot=0;SYSTEMS.cardio.rot=0.3;SYSTEMS.respiratory.rot=0;SYSTEMS.cells.rot=0;
+
+/* ---------- CNS lectures (BIOL1050 Week 1.1 to 1.3), built-in lessons ---------- */
+const LECTURE_LESSONS=[
+{id:'b-cns-spinal-cord',builtin:true,title:'CNS 1.1: Spinal cord structure and function',
+ goals:[
+  'Distinguish the central and peripheral nervous systems and their functions.',
+  'Describe the protection and internal organisation of the spinal cord.',
+  'Describe grey matter, white matter, nuclei and tracts.',
+  'Describe spinal nerves, dermatomes and their clinical relevance.'],
+ cards:[
+  {term:'Central nervous system',def:'The brain and spinal cord. Processes and coordinates information.'},
+  {term:'Peripheral nervous system',def:'Spinal and cranial nerves. Carries information between the CNS and the body.'},
+  {term:'Meninges',def:'Protective membranes surrounding the spinal cord.'},
+  {term:'Cerebrospinal fluid',def:'Fluid in the central canal of the spinal cord that protects it from injury.'},
+  {term:'Dorsal root ganglion',def:'Swelling on a sensory nerve fibre that contains the cell bodies of sensory neurones.'},
+  {term:'Dorsal root',def:'Axons of sensory neurones, entering the spinal cord at the back.'},
+  {term:'Ventral root',def:'Axons of motor neurones, leaving the spinal cord at the front.'},
+  {term:'Grey matter',def:'Region of the spinal cord with a high density of neuronal cell bodies. Shaped like a butterfly.'},
+  {term:'White matter',def:'Region surrounding the grey matter, with a high density of axons.'},
+  {term:'Nucleus',def:'Group of neuronal cell bodies in the CNS that share the same function.'},
+  {term:'Tract',def:'Collection of axons in the CNS with a common origin and destination.'},
+  {term:'Ascending tract',def:'Tract carrying information up the spinal cord to the brain.'},
+  {term:'Descending tract',def:'Tract carrying information down from the brain.'},
+  {term:'Nerve',def:'Bundle of axons, usually in the PNS. The optic nerve is the main CNS exception.'},
+  {term:'Mixed nerve',def:'A nerve containing both sensory and motor neurones.'},
+  {term:'Epineurium',def:'Outermost connective tissue layer surrounding a nerve.'},
+  {term:'Dermatome',def:'Region of skin monitored by a single pair of spinal nerves. Loss of sensation there suggests damage at that level.'},
+  {term:'Nerve plexus',def:'Complex, interwoven network of nerves.'}
+ ]},
+{id:'b-cns-reflexes',builtin:true,title:'CNS 1.2: Spinal reflexes',
+ goals:[
+  'Describe the five steps of a spinal reflex arc.',
+  'Compare monosynaptic and polysynaptic reflexes.',
+  'Explain reciprocal inhibition, the withdrawal reflex and the crossed extensor reflex.',
+  'Explain the protective role of the Golgi tendon reflex.'],
+ cards:[
+  {term:'Neuronal circuit',def:'Neurones connected at synapses so that information can be transmitted.'},
+  {term:'Synapse',def:'The region where an axon terminal communicates with another neurone.'},
+  {term:'Spinal reflex',def:'A rapid, automatic response controlled by the spinal cord alone.'},
+  {term:'Reflex arc',def:'The pathway a spinal reflex follows, from receptor to effector.'},
+  {term:'Interneuron',def:'A neurone within the CNS that links sensory and motor neurones.'},
+  {term:'Somatic reflex',def:'Involuntary reflex controlling skeletal muscle, such as the stretch reflex.'},
+  {term:'Visceral reflex',def:'Reflex that changes internal systems. Also called an autonomic reflex.'},
+  {term:'Monosynaptic reflex',def:'Fast, simple reflex in which a sensory neurone synapses directly onto a motor neurone.'},
+  {term:'Polysynaptic reflex',def:'Reflex in which a sensory neurone synapses with interneurons before the motor neurone.'},
+  {term:'Muscle spindle',def:'Stretch receptor within skeletal muscle that activates sensory neurones when stretched.'},
+  {term:'Stretch reflex',def:'Monosynaptic reflex, such as the knee jerk, triggered by stretching a muscle spindle.'},
+  {term:'Golgi tendon organ',def:'Receptor at the junction of tendon and muscle that monitors tension.'},
+  {term:'Golgi tendon reflex',def:'Protective reflex that inhibits the motor neurone so the muscle relaxes under an excessive load.'},
+  {term:'Reciprocal inhibition',def:'Contraction of one muscle with relaxation of its antagonist.'},
+  {term:'Withdrawal reflex',def:'Flexor reflex that moves a limb away from a painful stimulus.'},
+  {term:'Crossed extensor reflex',def:'Reflex that extends the opposite limb to support body weight during a withdrawal.'},
+  {term:'Ipsilateral reflex',def:'Reflex in which the stimulus and response are on the same side of the body.'},
+  {term:'Contralateral reflex',def:'Reflex in which the stimulus and response are on opposite sides of the body.'},
+  {term:'Inhibitory postsynaptic potential',def:'A change in membrane potential that makes a neurone less likely to fire.'}
+ ]},
+{id:'b-cns-brain',builtin:true,title:'CNS 1.3: Brain regions and function',
+ goals:[
+  'Name the major regions of the brain and describe their functions.',
+  'Describe the medullary and pontine centres that control breathing and circulation.',
+  'Describe the roles of the midbrain, cerebellum, thalamus, hypothalamus and limbic system.',
+  'Describe the cerebral lobes and the organisation of the two hemispheres.'],
+ cards:[
+  {term:'Brainstem',def:'Midbrain, pons and medulla oblongata. Links the brain to the spinal cord.'},
+  {term:'Medulla oblongata',def:'Relays information between the spinal cord and brain. Contains autonomic centres for circulation and breathing.'},
+  {term:'Cardiovascular centre',def:'Medullary nuclei that adjust heart rate, contraction strength and blood flow.'},
+  {term:'Respiratory rhythmicity centre',def:'Medullary centre that regulates the breathing rate.'},
+  {term:'Pons',def:'Links the cerebellum with the midbrain, diencephalon, cerebrum and spinal cord.'},
+  {term:'Pneumotaxic centre',def:'Pontine respiratory centre that inhibits inspiration.'},
+  {term:'Apneustic centre',def:'Pontine respiratory centre that stimulates inspiration.'},
+  {term:'Midbrain',def:'Brainstem region that processes auditory and visual information and controls alertness.'},
+  {term:'Superior colliculus',def:'Midbrain nucleus controlling reflex eye and head movements toward visual stimuli.'},
+  {term:'Inferior colliculus',def:'Midbrain nucleus controlling reflex head and neck movements toward loud sounds.'},
+  {term:'Substantia nigra',def:'Midbrain nucleus that helps control muscle tone and learned movement. Its degeneration is linked to Parkinson disease.'},
+  {term:'Cerebellum',def:'Coordinates subconscious movement and balance and fine-tunes learned movements such as gait.'},
+  {term:'Diencephalon',def:'Region containing the thalamus, hypothalamus, pineal gland and pituitary gland.'},
+  {term:'Thalamus',def:'Filters and relays information to the cerebral cortex. Involved in crude recognition of pain, temperature and pressure.'},
+  {term:'Hypothalamus',def:'Regulates homeostasis, body temperature, circadian rhythms, emotion and behaviour. Links the nervous and endocrine systems.'},
+  {term:'Pineal gland',def:'Small gland that secretes melatonin, which regulates the sleep-wake cycle.'},
+  {term:'Limbic system',def:'Functional group of structures controlling emotional states and involved in memory storage and retrieval.'},
+  {term:'Cerebrum',def:'Largest brain region. Controls thought and intellectual function and processes somatic sensory and motor information.'},
+  {term:'Cerebral cortex',def:'Outermost sheet of grey matter covering the cerebrum.'},
+  {term:'Frontal lobe',def:'Cerebral lobe involved in motor control and higher functions such as planning.'},
+  {term:'Parietal lobe',def:'Cerebral lobe that processes somatosensory information such as touch and pressure.'},
+  {term:'Temporal lobe',def:'Cerebral lobe associated with hearing.'},
+  {term:'Occipital lobe',def:'Cerebral lobe associated with vision.'},
+  {term:'Cranial nerves',def:'Twelve pairs of nerves extending from the brain to the head and periphery.'},
+  {term:'Cerebral hemispheres',def:'Two halves of the cerebrum. Each receives sensory input from and sends motor commands to the opposite side of the body.'}
+ ]}
+];
+
+/* ---------- CNS lectures 1.4 to 1.6 (BIOL1050), built-in lessons ---------- */
+const LECTURE_LESSONS2=[
+{id:'b-cns-receptors',builtin:true,title:'CNS 2.1: Receptors and sensory interpretation',
+ goals:[
+  'Explain how a receptor converts a stimulus into an action potential.',
+  'Classify general receptors by the stimulus they detect and their structure.',
+  'Explain receptive fields, labelled lines and receptor adaptation.'],
+ cards:[
+  {term:'Receptor',def:'Specialised cell or nerve ending that detects a stimulus and converts it into a graded change in membrane potential.'},
+  {term:'Receptor sensitivity',def:'The characteristic stimulus that a given receptor responds to.'},
+  {term:'Modality',def:'The particular form of a stimulus, such as touch, pain, temperature or sound.'},
+  {term:'General senses',def:'Touch, pressure, temperature, pain and body position. Detected by receptors throughout the body.'},
+  {term:'Nociceptor',def:'Receptor that detects pain and itch.'},
+  {term:'Thermoreceptor',def:'Receptor that detects increases and decreases in temperature.'},
+  {term:'Chemoreceptor',def:'Receptor that detects changes in chemical concentration, such as carbon dioxide.'},
+  {term:'Mechanoreceptor',def:'Receptor stimulated by mechanical deformation such as touch, pressure, vibration or stretch.'},
+  {term:'Tactile receptor',def:'Mechanoreceptor just under the skin that detects touch, pressure and vibration.'},
+  {term:'Baroreceptor',def:'Receptor that detects changes in pressure, such as blood pressure in vessel walls.'},
+  {term:'Proprioceptor',def:'Receptor that detects muscle contraction, joint position, balance and equilibrium.'},
+  {term:'Free nerve ending',def:'Simple, unencapsulated sensory nerve ending, such as those detecting pain.'},
+  {term:'Encapsulated nerve ending',def:'Sensory nerve ending enclosed in connective tissue layers. More complex, as in some touch receptors.'},
+  {term:'Special sense receptor',def:'Specialised receptor cell, separate from the neurone, that releases neurotransmitter onto it. Examples are sight and hearing.'},
+  {term:'Receptive field',def:'The area in which a stimulus will activate a given receptor. Small fields give fine detail.'},
+  {term:'Two-point discrimination',def:'Clinical test of how close two touch points can be and still be felt as two.'},
+  {term:'Labelled line',def:'Dedicated pathway that carries one type of sensation from a receptor to a specific cortical region.'},
+  {term:'Homunculus',def:'Map of the body surface in the somatosensory cortex.'},
+  {term:'Peripheral adaptation',def:'Change in receptor activity during a continuous stimulus.'},
+  {term:'Tonic receptor',def:'Slowly adapting receptor that stays active while the stimulus is present, such as pain and proprioceptors.'},
+  {term:'Phasic receptor',def:'Rapidly adapting receptor whose activity falls during a continuous stimulus, such as thermoreceptors.'},
+  {term:'Central adaptation',def:'Reduced response within the CNS, for example inhibition of a sensory nucleus, as when a smell fades.'}
+ ]},
+{id:'b-cns-pathways',builtin:true,title:'CNS 2.2: Sensory and motor pathways',
+ goals:[
+  'Describe the three somatosensory pathways and the neurones in each.',
+  'Explain how pain is detected and how the body reduces it.',
+  'Describe the organisation of the corticospinal (somatic motor) pathway.'],
+ cards:[
+  {term:'Somatosensory pathway',def:'Route from a receptor to the somatosensory cortex for touch, proprioception, temperature and pain.'},
+  {term:'First order neurone',def:'Primary neurone carrying information from the receptor into the CNS. Its cell body lies in the dorsal root ganglion.'},
+  {term:'Second order neurone',def:'Neurone in the spinal cord or brainstem. Its axon usually crosses to the opposite side and ascends.'},
+  {term:'Third order neurone',def:'Neurone that relays information from the thalamus to the somatosensory cortex.'},
+  {term:'Thalamus',def:'Relay and filtering station that passes sensory information on to specific cortical regions.'},
+  {term:'Spinothalamic pathway',def:'Carries poorly localised touch, pressure, pain and temperature from the spinal cord to the thalamus.'},
+  {term:'Posterior column pathway',def:'Carries precise touch, vibration and proprioception. Ascends in the posterior columns to the medulla.'},
+  {term:'Spinocerebellar pathway',def:'Carries information about muscle, tendon and joint position to the cerebellum. Uses two neurones.'},
+  {term:'Nociception',def:'Detection of potentially damaging stimuli by nociceptors.'},
+  {term:'A-delta fibre',def:'Myelinated fibre carrying fast, sharp, prickly pain.'},
+  {term:'C fibre',def:'Unmyelinated fibre carrying slow, dull, persistent pain.'},
+  {term:'Substance P',def:'Neurotransmitter released by first order pain neurones.'},
+  {term:'Analgesic pathway',def:'Endogenous opioids released from an inhibitory interneurone bind receptors on the first order neurone terminal and reduce neurotransmitter release.'},
+  {term:'Reticular formation',def:'Network of neurones that activates the hypothalamus and limbic system and increases alertness to pain.'},
+  {term:'Primary somatosensory cortex',def:'Cortical area that receives direct input from peripheral sensory receptors.'},
+  {term:'Association area',def:'Cortical area that helps interpret sensory information and recognise its meaning.'},
+  {term:'Primary motor cortex',def:'Cortical area that controls the movement of skeletal muscles.'},
+  {term:'Somatic motor association area',def:'Cortical area that coordinates groups of muscles and stores learned movements.'},
+  {term:'Corticospinal pathway',def:'Somatic motor pathway running from the cortex to skeletal muscles.'},
+  {term:'Upper motor neurone',def:'Neurone running from the motor cortex to the brainstem or spinal cord.'},
+  {term:'Lower motor neurone',def:'Neurone running from the brainstem or spinal cord to skeletal muscle.'},
+  {term:'Somatic nervous system',def:'Division controlling voluntary skeletal muscle through motor neurones.'}
+ ]},
+{id:'b-cns-protection',builtin:true,title:'CNS 2.3: Protection and support of the CNS',
+ goals:[
+  'Describe the layers of protection for the spinal cord and brain.',
+  'Describe the blood-brain barrier and how substances cross it.',
+  'Describe the blood supply to the brain and the consequences of stroke.'],
+ cards:[
+  {term:'Vertebral column',def:'Outermost physical protection for the spinal cord.'},
+  {term:'Meninges',def:'Three protective membranes covering the brain and spinal cord.'},
+  {term:'Dura mater',def:'Outermost meningeal layer, closest to the bone.'},
+  {term:'Arachnoid mater',def:'Middle meningeal layer.'},
+  {term:'Pia mater',def:'Innermost meningeal layer, in closest contact with the neural tissue.'},
+  {term:'Meningitis',def:'Inflammation of the meninges.'},
+  {term:'Cerebrospinal fluid',def:'Fluid that cushions the CNS, carries nutrients, messengers and wastes, and surrounds the brain and spinal cord.'},
+  {term:'Choroid plexus',def:'Tissue in the brain ventricles that produces cerebrospinal fluid.'},
+  {term:'Blood-brain barrier',def:'Barrier of tightly joined endothelial cells that limits which substances pass from the blood into brain tissue.'},
+  {term:'Tight junction',def:'Seal between adjacent endothelial cells that stops substances leaking between them.'},
+  {term:'Lipid-soluble molecule',def:'Substance such as a gas or fat that diffuses freely across the blood-brain barrier.'},
+  {term:'Glucose transport',def:'Glucose crosses the blood-brain barrier through specific carrier proteins, not by free diffusion.'},
+  {term:'Intrathecal injection',def:'Drug injected into the cerebrospinal fluid around the spinal cord.'},
+  {term:'Internal carotid artery',def:'Artery that supplies blood to the brain, together with the vertebral arteries.'},
+  {term:'Internal jugular vein',def:'Vein that drains blood from the brain.'},
+  {term:'Stroke',def:'Loss of blood flow to part of the brain, so neurones die quickly. Also called a cerebrovascular accident.'},
+  {term:'Ischaemic stroke',def:'Stroke caused by a clot blocking a blood vessel.'},
+  {term:'Haemorrhagic stroke',def:'Stroke caused by a blood vessel bursting, such as a ruptured aneurysm.'}
+ ]}
+];
+
+/* ---------- Week 2: autonomic nervous system (BIOL1050), built-in lessons ---------- */
+const LECTURE_LESSONS3=[
+{id:'b-ans-structure',builtin:true,title:'ANS 1: Structure and function',
+ goals:[
+  'Name the tissues and organs the autonomic nervous system controls.',
+  'Compare where the sympathetic and parasympathetic divisions originate and where their ganglia sit.',
+  'Identify the neurotransmitter and receptor at each autonomic synapse.'],
+ cards:[
+  {term:'Autonomic nervous system',def:'Involuntary division controlling cardiac muscle, smooth muscle, many glands and adipose tissue.'},
+  {term:'Exocrine gland',def:'Gland that secretes onto a surface.'},
+  {term:'Endocrine gland',def:'Gland that secretes hormones into the blood.'},
+  {term:'Sympathetic division',alt:['sympathetic'],def:'Autonomic division active when energy and higher metabolism are needed ("fight or flight").'},
+  {term:'Parasympathetic division',alt:['parasympathetic'],def:'Autonomic division active at rest, during digestion and energy absorption ("rest and digest").'},
+  {term:'Thoracolumbar outflow',def:'Origin of sympathetic preganglionic neurones in the thoracic and lumbar spinal cord.'},
+  {term:'Craniosacral outflow',def:'Origin of parasympathetic preganglionic neurones in the brainstem and sacral spinal cord.'},
+  {term:'Autonomic ganglion',def:'Cluster of postganglionic cell bodies where preganglionic axons synapse.'},
+  {term:'Sympathetic chain ganglia',def:'Chain of ganglia running parallel to and close beside the spinal cord.'},
+  {term:'Preganglionic neurone',def:'Autonomic neurone with its cell body in the CNS and its axon ending in a ganglion.'},
+  {term:'Postganglionic neurone',def:'Autonomic neurone with its cell body in a ganglion and its axon ending at the effector.'},
+  {term:'Acetylcholine',def:'Neurotransmitter released by all preganglionic neurones and by parasympathetic postganglionic neurones.'},
+  {term:'Norepinephrine',alt:['noradrenaline'],def:'Neurotransmitter released by most sympathetic postganglionic neurones.'},
+  {term:'Nicotinic receptor',def:'Acetylcholine receptor on the cell bodies of postganglionic neurones (and on skeletal muscle).'},
+  {term:'Muscarinic receptor',def:'Acetylcholine receptor on the effectors of parasympathetic postganglionic neurones.'},
+  {term:'Adrenergic receptor',def:'Receptor on an effector that binds norepinephrine or epinephrine.'},
+  {term:'Cholinergic fibre',def:'Neurone that releases acetylcholine.'},
+  {term:'Adrenergic fibre',def:'Neurone that releases norepinephrine.'},
+  {term:'Sympathetic cholinergic fibre',def:'Sympathetic postganglionic fibre to sweat glands that releases acetylcholine onto muscarinic receptors.'},
+  {term:'Adrenal medulla',def:'Modified sympathetic ganglion that releases epinephrine and norepinephrine into the blood.'},
+  {term:'Epinephrine',alt:['adrenaline'],def:'Hormone released mainly by the adrenal medulla into the circulation.'}
+ ]},
+{id:'b-ans-integration',builtin:true,title:'ANS 2: Integration and control of viscera',
+ goals:[
+  'Explain dual innervation and give examples of antagonistic control.',
+  'Explain tonic control and autonomic tone.',
+  'Compare the somatic and autonomic motor pathways.',
+  'Describe how the hypothalamus links the nervous and endocrine systems.'],
+ cards:[
+  {term:'Dual innervation',alt:['antagonistic control'],def:'An organ supplied by both autonomic divisions, which have opposing effects and give precise control.'},
+  {term:'Sympathetic effects',def:'Raises heart rate and force, slows digestion, relaxes the bladder and dilates the pupil.'},
+  {term:'Parasympathetic effects',def:'Lowers heart rate and force, speeds digestion, contracts the bladder and constricts the pupil.'},
+  {term:'Tonic control',def:'Control of an organ supplied by one division (usually sympathetic) by raising or lowering its signal.'},
+  {term:'Autonomic tone',def:'Background level of autonomic activity that keeps an organ working in its normal range.'},
+  {term:'Vasoconstriction',def:'Narrowing of blood vessels when sympathetic signalling increases.'},
+  {term:'Vasodilation',def:'Widening of blood vessels when sympathetic signalling decreases.'},
+  {term:'Somatic motor neurone',def:'Single neurone from the CNS to skeletal muscle. Releases acetylcholine onto nicotinic receptors and always excites.'},
+  {term:'Hypothalamus',def:'Brain region that integrates the nervous and endocrine systems to maintain homeostasis.'},
+  {term:'Posterior pituitary',def:'Releases hormones that are made in the hypothalamus.'},
+  {term:'Antidiuretic hormone',alt:['ADH'],def:'Hypothalamic hormone released from the posterior pituitary that reduces urine output.'},
+  {term:'Oxytocin',def:'Hypothalamic hormone released from the posterior pituitary that triggers uterine contraction and milk ejection.'},
+  {term:'Memory consolidation',def:'Conversion of short-term into long-term memory through stronger synapses and new neural connections.'},
+  {term:'Alzheimer disease',alt:["alzheimer's disease","alzheimers disease"],def:'Progressive dementia with amyloid plaques, neurofibrillary tangles and loss of cortical neurones.'},
+  {term:'Amyloid plaque',def:'Extracellular deposit of amyloid protein between neurones.'},
+  {term:'Neurofibrillary tangle',def:'Tangled cytoskeletal fibres (abnormal tau protein) inside neurones that disrupt transport.'},
+  {term:'Donepezil',alt:['aricept'],def:'Alzheimer drug that raises acetylcholine levels by slowing its breakdown.'},
+  {term:'Memantine',alt:['namenda'],def:'Alzheimer drug that blocks NMDA-type glutamate receptors.'}
+ ]}
+];
+
+/* ---------- Week 2: special senses (BIOL1050), built-in lessons ---------- */
+LECTURE_LESSONS3.push(
+{id:'b-senses-structures',builtin:true,title:'Special senses 1: Eye and ear structures',
+ goals:[
+  'Identify the main and accessory structures of the eye and their functions.',
+  'Describe accommodation and how myopia is corrected.',
+  'Identify the ear structures used for hearing and for equilibrium.'],
+ cards:[
+  {term:'Sclera',def:'White, fibrous connective tissue coat that protects the eye.'},
+  {term:'Iris',def:'Pigmented ring with two layers of smooth muscle that controls the size of the pupil.'},
+  {term:'Pupil',def:'Central opening in the iris that lets light into the eye.'},
+  {term:'Lacrimal gland',def:'Gland that produces tears, which reduce friction, remove debris and prevent infection.'},
+  {term:'Lysozyme',def:'Enzyme in tears that breaks down and kills bacteria.'},
+  {term:'Conjunctiva',def:'Protective epithelium over the front of the eye. Infection causes conjunctivitis.'},
+  {term:'Cornea',def:'Transparent front of the eye that begins focusing light.'},
+  {term:'Lens',def:'Transparent structure packed with crystallin proteins that completes focusing onto the retina.'},
+  {term:'Cataract',def:'Clouding of the lens caused by damaged crystallin proteins.'},
+  {term:'Retina',def:'Layer at the back of the eye containing the photoreceptors.'},
+  {term:'Optic nerve',def:'Nerve carrying visual information from the eye toward the occipital lobe.'},
+  {term:'Aqueous humour',def:'Fluid in the anterior and posterior chambers that supplies nutrients and oxygen and removes waste.'},
+  {term:'Glaucoma',def:'Raised intraocular pressure from impaired aqueous drainage, which can damage the optic nerve.'},
+  {term:'Vitreous body',def:'Gelatinous mass in the posterior cavity that stabilises the shape of the eye.'},
+  {term:'Accommodation',def:'Changing the shape of the lens to focus on near or distant objects.'},
+  {term:'Ciliary muscle',def:'Contracts to round the lens for near vision and relaxes to flatten it for distant vision.'},
+  {term:'Myopia',alt:['near-sightedness','nearsightedness'],def:'Near-sightedness: the image falls in front of the retina. Corrected with a concave (diverging) lens.'},
+  {term:'Tympanic membrane',alt:['eardrum'],def:'Eardrum. Separates the external ear from the middle ear and vibrates with sound.'},
+  {term:'Auditory ossicles',def:'Malleus, incus and stapes: tiny middle-ear bones that pass vibrations to the oval window.'},
+  {term:'Auditory tube',alt:['eustachian tube'],def:'Tube connecting the middle ear to the pharynx. Also called the Eustachian tube.'},
+  {term:'Oval window',def:'Membrane moved by the stapes, transmitting vibration into the cochlea.'},
+  {term:'Cochlea',def:'Spiral inner-ear structure that converts sound into nerve signals.'},
+  {term:'Cochlear implant',def:'Device that bypasses damaged ear structures to stimulate the cochlear nerve directly.'},
+  {term:'Vestibule',def:'Inner-ear region containing the utricle and saccule. Senses head position and linear acceleration.'},
+  {term:'Semicircular canals',def:'Three inner-ear canals that sense rotation of the head.'}
+ ]},
+{id:'b-senses-pathways',builtin:true,title:'Special senses 2: Vision, hearing and equilibrium pathways',
+ goals:[
+  'Explain what makes a sense a special sense.',
+  'Explain phototransduction and trace the visual pathway.',
+  'Explain how sound is transduced and trace the hearing pathway.',
+  'Compare static and dynamic equilibrium.'],
+ cards:[
+  {term:'Special senses',def:'Smell, taste, vision, hearing and equilibrium. Complex receptors housed in specific sense organs.'},
+  {term:'Hair cell',def:'Receptor cell with stereocilia, used for both hearing and equilibrium.'},
+  {term:'Stereocilia',def:'Projections on a hair cell. Bending them one way activates the cell; bending them the other way inhibits it.'},
+  {term:'Rods',alt:['rod'],def:'Very light-sensitive photoreceptors for dim-light, black-and-white vision.'},
+  {term:'Cones',alt:['cone'],def:'Photoreceptors for colour and sharp vision. Humans have red, green and blue types.'},
+  {term:'Fovea',def:'Pit at the centre of the macula, packed with cones, giving the sharpest vision.'},
+  {term:'Macula',def:'Central region of the retina. Its damage is called macular degeneration.'},
+  {term:'Bipolar cells',def:'Retinal layer between the photoreceptors and the ganglion cells.'},
+  {term:'Ganglion cells',def:'Retinal neurones whose axons form the optic nerve. Action potentials begin here.'},
+  {term:'Rhodopsin',def:'Visual pigment in rods.'},
+  {term:'Photopsin',def:'Visual pigment in cones.'},
+  {term:'Retinal',def:'Vitamin A-derived light-absorbing molecule in visual pigments. Changes from cis to trans when it absorbs light.'},
+  {term:'Optic chiasm',def:'Point where fibres from the nasal half of each retina cross, so each occipital lobe sees the opposite visual field.'},
+  {term:'Visual cortex',def:'Cortical area in the occipital lobe that processes vision.'},
+  {term:'Organ of Corti',def:'Receptor organ in the cochlea where sound is transduced.'},
+  {term:'Basilar membrane',def:'Floor of the cochlear duct. Vibrates with sound and moves the hair cells.'},
+  {term:'Tectorial membrane',def:'Overhanging gelatinous membrane that the stereocilia bend against.'},
+  {term:'Perilymph',def:'Cochlear fluid set vibrating by movement of the oval window.'},
+  {term:'Cochlear nerve',def:'Nerve carrying auditory signals from the cochlea to the brainstem.'},
+  {term:'Auditory cortex',def:'Cortical area in the temporal lobe that processes hearing.'},
+  {term:'Glue ear',def:'Build-up of thick fluid behind the eardrum that stops the ossicles moving.'},
+  {term:'Grommet',def:'Small tube placed in the eardrum to drain fluid from the middle ear.'},
+  {term:'Maculae',def:'Receptor patches in the utricle and saccule that sense head position relative to gravity.'},
+  {term:'Otoliths',def:'Calcium carbonate crystals on a gelatinous membrane above the hair cells of a macula.'},
+  {term:'Static equilibrium',def:'Sense of head position when still. Uses receptors in the vestibule.'},
+  {term:'Dynamic equilibrium',def:'Sense of rotation and movement. Uses receptors in the semicircular canals.'}
+ ]}
+);
+
+/* ========== sort sets: two bins, one press per item ========== */
+const SORTS=[
+{id:'symp-para',group:'ans',title:'Sympathetic or parasympathetic?',a:'Sympathetic',b:'Parasympathetic',items:[
+  ['Thoracolumbar outflow',0],['Craniosacral outflow',1],['Ganglia in a chain beside the spinal cord',0],['Ganglia close to or in the effector',1],
+  ['Short preganglionic fibres',0],['Long preganglionic fibres',1],['Long postganglionic fibres',0],['Short postganglionic fibres',1],
+  ['Postganglionic fibres usually release norepinephrine',0],['Postganglionic fibres release ACh onto muscarinic receptors',1],
+  ['Raises heart rate and force',0],['Lowers heart rate',1],['Slows digestion',0],['Speeds digestion',1],
+  ['Dilates the pupil',0],['Constricts the pupil',1],['Relaxes the bladder',0],['Contracts the bladder',1],
+  ['"Fight or flight"',0],['"Rest and digest"',1],['Includes the adrenal medulla',0],['Innervates only the viscera',1],
+  ['Sole control of most blood vessel diameter',0]]},
+{id:'sens-motor',group:'cns1',title:'Sensory or motor?',a:'Sensory (afferent)',b:'Motor (efferent)',items:[
+  ['Dorsal root',0],['Ventral root',1],['Dorsal root ganglion',0],['Enters the dorsal horn',0],['Leaves via the ventral horn',1],
+  ['Ascending tract',0],['Descending tract',1],['Spinothalamic pathway',0],['Corticospinal pathway',1],['Posterior column pathway',0],
+  ['Upper motor neurone',1],['Lower motor neurone',1],['First order neurone',0],['Third order neurone in the thalamus',0],
+  ['Carries commands to effectors',1],['Carries information into the CNS',0],['Nociceptor',0],['Muscle spindle',0],['Primary motor cortex',1]]},
+{id:'mono-poly',group:'cns1',title:'Monosynaptic or polysynaptic reflex?',a:'Monosynaptic',b:'Polysynaptic',items:[
+  ['Stretch reflex',0],['Knee-jerk reflex',0],['Muscle spindle reflex (load added to the arm)',0],['Withdrawal reflex',1],
+  ['Flexor reflex',1],['Crossed extensor reflex',1],['Golgi tendon reflex',1],['Sensory neurone synapses directly on the motor neurone',0],
+  ['Uses a pool of interneurons',1],['Can coordinate several spinal segments',1],['Allows reciprocal inhibition',1],['Fastest, simplest reflex',0]]},
+{id:'grey-white',group:'cns1',title:'Grey matter or white matter?',a:'Grey matter',b:'White matter',items:[
+  ['Neuronal cell bodies',0],['Myelinated axons',1],['Nuclei',0],['Tracts',1],['Butterfly shape in the spinal cord',0],
+  ['Dorsal and ventral horns',0],['Ascending and descending tracts',1],['Cerebral cortex',0],['Surrounds the central grey in the cord',1],
+  ['Integrates information and starts commands',0],['Carries information up and down the CNS',1]]},
+{id:'tonic-phasic',group:'cns2',title:'Tonic or phasic receptor?',a:'Tonic (slow adapting)',b:'Phasic (fast adapting)',items:[
+  ['Pain receptors',0],['Proprioceptors',0],['Thermoreceptors',1],['Always active while the stimulus lasts',0],
+  ['Activity drops during a constant stimulus',1],['You stop noticing the air-conditioned room',1],['Pain persists after the injury',0],
+  ['Lamellated (Pacinian) corpuscles',1],['Tells you where your limbs are at all times',0]]},
+{id:'adelta-c',group:'cns2',title:'Fast pain or slow pain?',a:'A-delta fibres (fast pain)',b:'C fibres (slow pain)',items:[
+  ['Myelinated',0],['Unmyelinated',1],['Sharp, prickling pain',0],['Dull, persistent ache',1],['Felt immediately after injury',0],
+  ['Burning or aching after a sprain',1],['Faster conduction',0],['Slower conduction',1]]},
+{id:'pathways',group:'cns2',title:'Which ascending pathway?',a:'Spinothalamic',b:'Posterior column',items:[
+  ['Poorly localised touch and pressure',0],['Precise (fine) touch',1],['Pain and temperature',0],['Vibration',1],
+  ['Conscious proprioception',1],['Second order neurone crosses in the spinal cord',0],['First order neurone ascends to the medulla',1],
+  ['Second order neurone starts in the medulla',1]]},
+{id:'rods-cones',group:'senses',title:'Rods or cones?',a:'Rods',b:'Cones',items:[
+  ['Dim-light vision',0],['Colour vision',1],['Rhodopsin',0],['Photopsin',1],['Packed into the fovea',1],['Most of the peripheral retina',0],
+  ['Very sensitive to light',0],['Sharpest detail',1],['Red, green and blue types',1],['Black-and-white vision',0],['Damaged in red-green colour blindness',1]]},
+{id:'static-dynamic',group:'senses',title:'Static or dynamic equilibrium?',a:'Static',b:'Dynamic',items:[
+  ['Vestibule',0],['Semicircular canals',1],['Utricle and saccule',0],['Maculae with otoliths',0],['Rotation of the head',1],
+  ['Head tilted relative to gravity',0],['Spinning on a fairground ride',1],['Standing still with head upright',0]]},
+{id:'hear-balance',group:'senses',title:'Hearing or equilibrium?',a:'Hearing',b:'Equilibrium',items:[
+  ['Cochlea',0],['Organ of Corti',0],['Basilar membrane',0],['Tectorial membrane',0],['Semicircular canals',1],['Utricle',1],
+  ['Saccule',1],['Otoliths',1],['Auditory ossicles',0],['Tympanic membrane',0],['Cochlear nerve',0],['Information sent mainly to the cerebellum',1]]},
+{id:'eye-near-far',group:'senses',title:'Near or distant vision?',a:'Near object',b:'Distant object',items:[
+  ['Ciliary muscle contracts',0],['Ciliary muscle relaxes',1],['Lens becomes rounder',0],['Lens becomes flatter',1],
+  ['Blurry for someone with myopia',1],['Parasympathetic pupil constriction helps',0]]}
+];
+
+/* ========== ordered pathways ========== */
+const SEQUENCES=[
+{id:'reflex-arc',group:'cns1',title:'The five steps of a reflex arc',steps:['Receptor is activated by a stimulus','Sensory neurone is activated','Information is processed in the CNS','Motor neurone is activated','Effector responds']},
+{id:'stretch',group:'cns1',title:'Stretch (knee-jerk) reflex',steps:['Tendon hammer stretches the muscle','Muscle spindle is stretched','Sensory neurone fires','Signal enters the cord through the dorsal root','Sensory neurone synapses directly on a motor neurone','Motor neurone fires','Extrafusal fibres contract and the leg kicks']},
+{id:'brainstem',group:'cns1',title:'Spinal cord up to the cerebrum',steps:['Spinal cord','Medulla oblongata','Pons','Midbrain','Diencephalon','Cerebrum']},
+{id:'nerve-wraps',group:'cns1',title:'Nerve coverings, outside to inside',steps:['Epineurium','Perineurium','Endoneurium','Axon']},
+{id:'spinothal',group:'cns2',title:'Spinothalamic pathway',steps:['Receptor activates the first order neurone','First order neurone synapses in the dorsal horn','Second order axon crosses to the other side of the cord','Second order neurone ascends to the thalamus','Third order neurone leaves the thalamus','Somatosensory cortex']},
+{id:'postcol',group:'cns2',title:'Posterior column pathway',steps:['First order neurone enters the cord','First order neurone ascends in the posterior column','Synapse in the medulla oblongata','Second order axon crosses and ascends','Synapse in the thalamus','Third order neurone reaches the somatosensory cortex']},
+{id:'corticospinal',group:'cns2',title:'Corticospinal (voluntary motor) pathway',steps:['Primary motor cortex','Upper motor neurone descends','Synapse in the brainstem or spinal cord','Lower motor neurone leaves through the ventral root','Skeletal muscle contracts']},
+{id:'pain',group:'cns2',title:'Pain (substance P) pathway',steps:['Free nerve endings of a nociceptor are stimulated','First order neurone carries the signal','Substance P and glutamate are released in the cord','Second order neurone ascends','Third order neurone in the thalamus','Somatosensory cortex perceives pain']},
+{id:'meninges',group:'cns2',title:'From skull to brain',steps:['Bone of the cranium','Dura mater','Arachnoid mater','Subarachnoid space with cerebrospinal fluid','Pia mater','Brain tissue']},
+{id:'symp-path',group:'ans',title:'Sympathetic pathway to an effector',steps:['Preganglionic cell body in the thoracolumbar cord','Short preganglionic axon reaches a chain ganglion','Acetylcholine binds nicotinic receptors','Postganglionic neurone fires','Long postganglionic axon reaches the effector','Norepinephrine binds adrenergic receptors']},
+{id:'para-path',group:'ans',title:'Parasympathetic pathway to an effector',steps:['Preganglionic cell body in the brainstem or sacral cord','Long preganglionic axon reaches a ganglion near the organ','Acetylcholine binds nicotinic receptors','Short postganglionic axon reaches the effector','Acetylcholine binds muscarinic receptors']},
+{id:'light-path',group:'senses',title:'Light entering the eye',steps:['Cornea','Aqueous humour','Pupil','Lens','Vitreous body','Retina']},
+{id:'visual',group:'senses',title:'Visual pathway',steps:['Photon changes retinal from cis to trans','Rod or cone is activated','Bipolar cell','Ganglion cell fires an action potential','Optic nerve','Optic chiasm','Thalamus','Visual cortex of the occipital lobe']},
+{id:'sound',group:'senses',title:'Sound wave to nerve signal',steps:['Auricle funnels the sound','External auditory canal','Tympanic membrane vibrates','Malleus','Incus','Stapes','Oval window moves','Perilymph in the cochlea vibrates','Basilar membrane moves','Stereocilia bend against the tectorial membrane']},
+{id:'hearing',group:'senses',title:'Hearing pathway to the brain',steps:['Hair cell in the organ of Corti','Cochlear nerve','Inferior colliculus (midbrain)','Thalamus','Auditory cortex of the temporal lobe']}
+];
+
+/* ========== registry ========== */
+const GROUPS=[
+  {id:'cns1',name:'CNS 1',sub:'cord, reflexes, brain'},
+  {id:'cns2',name:'CNS 2',sub:'receptors, pathways, protection'},
+  {id:'ans',name:'Autonomic',sub:'ANS 1 and 2'},
+  {id:'senses',name:'Special senses',sub:'eye, ear, pathways'},
+  {id:'systems',name:'3D structures',sub:'model parts'},
+  {id:'imported',name:'Imported',sub:'your lectures'}
+];
+const GROUP_OF={'b-cns-spinal-cord':'cns1','b-cns-reflexes':'cns1','b-cns-brain':'cns1','b-cns-receptors':'cns2','b-cns-pathways':'cns2',
+  'b-cns-protection':'cns2','b-ans-structure':'ans','b-ans-integration':'ans','b-senses-structures':'senses','b-senses-pathways':'senses'};
+function systemLessons(){
+  return Object.entries(SYSTEMS).map(([k,s])=>({id:'sys-'+k,builtin:true,group:'systems',title:s.name+': structures',goals:s.goals,
+    cards:s.parts.map(p=>({term:p.name,def:p.what,alt:p.alt||[]})),sys:k}));
+}
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x';
+const impGroup=l=>l.module?'m-'+slug(l.module):'imported';
+const MODCAPS=['#1aa6a6','#c2559c','#7a8c2e','#d9772b','#5b6fd6','#8f6a4b'];
+function allGroups(){
+  const out=GROUPS.filter(g=>g.id!=='imported'),seen=new Set();
+  imported.forEach(l=>{if(l.module&&!seen.has(l.module)){seen.add(l.module);out.push({id:impGroup(l),name:l.module,sub:'imported from your files',cap:MODCAPS[(seen.size-1)%MODCAPS.length]});}});
+  if(imported.some(l=>!l.module)) out.push(GROUPS.find(g=>g.id==='imported'));
+  return out;
+}
+function capColor(gid){const g=allGroups().find(x=>x.id===gid);return g&&g.cap?g.cap:`var(--cap-${gid})`;}
+function allLessons(){
+  return [...[...LECTURE_LESSONS,...LECTURE_LESSONS2,...LECTURE_LESSONS3].map(l=>Object.assign({group:GROUP_OF[l.id]||'cns1'},l)),
+    ...systemLessons(),...imported.map(l=>Object.assign({},l,{group:impGroup(l)}))];
+}
+const findLesson=id=>allLessons().find(l=>l.id===id);
+function activeGroups(){
+  const ids=allGroups().map(x=>x.id),g=PREF.groups?PREF.groups.filter(id=>ids.includes(id)):ids;
+  return new Set(g.length?g:ids);
+}
+let FOCUS=null; /* lesson id when training a single lesson */
+
+/* ========== item pools ========== */
+function scopeLessons(all){
+  if(FOCUS&&!all) return allLessons().filter(l=>l.id===FOCUS);
+  const g=all?null:activeGroups();
+  return allLessons().filter(l=>!g||g.has(l.group));
+}
+function cardItems(all){
+  const out=[];
+  scopeLessons(all).forEach(l=>l.cards.forEach((c,i)=>out.push({type:'c',key:'c:'+l.id+':'+i,lid:l.id,src:l.title,term:c.term,def:c.def,alt:c.alt||[]})));
+  return out;
+}
+function seqList(all){
+  const g=all?null:activeGroups();
+  const imp=imported.flatMap(l=>(l.seqs||[]).map((s,i)=>Object.assign({id:l.id+'-q'+i,group:impGroup(l),lid:l.id},s)));
+  if(FOCUS&&!all) return imp.filter(s=>s.lid===FOCUS);
+  return [...SEQUENCES,...imp].filter(s=>!g||g.has(s.group));
+}
+function sortSets(){
+  return [...SORTS,...imported.flatMap(l=>(l.sorts||[]).map((s,i)=>Object.assign({id:l.id+'-s'+i,group:impGroup(l),lid:l.id},s)))];
+}
+function sortItems(all){
+  const g=all?null:activeGroups(),out=[];
+  sortSets().filter(s=>FOCUS&&!all?s.lid===FOCUS:(!g||g.has(s.group))).forEach(s=>s.items.forEach((it,i)=>out.push({type:'s',key:'s:'+s.id+':'+i,set:s,text:it[0],side:it[1]})));
+  return out;
+}
+function nextItems(all){
+  const out=[];
+  seqList(all).forEach(s=>s.steps.forEach((st,i)=>{if(i<s.steps.length-1) out.push({type:'n',key:'n:'+s.id+':'+i,seq:s,i});}));
+  return out;
+}
+function partItems(sys){
+  const out=[];
+  Object.entries(SYSTEMS).forEach(([k,s])=>{if(sys&&sys!=='all'&&sys!==k) return;
+    s.parts.forEach(p=>out.push({type:'p',key:'p:'+k+':'+p.id,sys:k,part:p}));});
+  return out;
+}
+function itemIndex(){
+  const m=new Map();
+  [...cardItems(true),...sortItems(true),...nextItems(true),...partItems('all')].forEach(it=>m.set(it.key,it));
+  seqList(true).forEach(s=>s.steps.forEach((st,i)=>m.set('q:'+s.id+':'+i,{type:'q',key:'q:'+s.id+':'+i,seq:s,i})));
+  return m;
+}
+
+/* ========== repetition memory ========== */
+let unsaved=0;
+function record(key,ok,ms){
+  const r=SRS[key]||{b:0,n:0,w:0,t:0};
+  r.n++;r.t=Date.now();
+  if(ok) r.b=Math.min(5,r.b+(ms>9000?0:1)); else {r.w++;r.b=0;}
+  SRS[key]=r;
+  const d=today();DAYS[d]=DAYS[d]||{n:0,c:0};DAYS[d].n++;if(ok) DAYS[d].c++;
+  if(++unsaved>=8) flush();
+}
+function flush(){unsaved=0;saveSRS();store.set('days',DAYS);}
+function weight(key){
+  const r=SRS[key];if(!r) return 3;
+  const base=[9,6,3.5,2,1.2,0.6][r.b]||0.6;
+  const days=(Date.now()-r.t)/864e5;
+  return base*(1+Math.min(2,days)*0.5);
+}
+function pickWeighted(items,recent){
+  let pool=items.filter(it=>!recent.includes(it.key));
+  if(!pool.length) pool=items;
+  let tot=0;const w=pool.map(it=>(tot+=weight(it.key)));
+  const r=Math.random()*tot;
+  return pool[w.findIndex(x=>x>=r)]||pool[0];
+}
+const isWeak=k=>SRS[k]&&SRS[k].w>0&&SRS[k].b<=1;
+function masteryOf(keys){
+  if(!keys.length) return 0;
+  return keys.reduce((s,k)=>s+((SRS[k]&&SRS[k].b)||0),0)/(keys.length*5);
+}
+function dayStreak(){
+  let n=0;const d=new Date();
+  if(!DAYS[today()]) d.setDate(d.getDate()-1);
+  for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    if(DAYS[k]&&DAYS[k].n>0){n++;d.setDate(d.getDate()-1);} else break;}
+  return n;
+}
+
+/* ========== question builders ========== */
+function distract(answer,cands,n,field){
+  const seen=new Set([norm(answer)]),out=[];
+  for(const c of shuffle(cands)){const v=c[field];if(seen.has(norm(v))) continue;seen.add(norm(v));out.push(v);if(out.length>=n) break;}
+  return out;
+}
+function mcOptions(answer,wrong){
+  const opts=shuffle([answer,...wrong]);
+  return {options:opts,answer:opts.indexOf(answer)};
+}
+function qDefTerm(it,cards){
+  const same=cards.filter(c=>c.lid===it.lid&&c.key!==it.key);
+  let wrong=distract(it.term,same,3,'term');
+  if(wrong.length<3) wrong=wrong.concat(distract(it.term,cards.filter(c=>!wrong.includes(c.term)),3-wrong.length,'term'));
+  return Object.assign({kind:'mc',key:it.key,label:'Which term?',src:it.src,prompt:esc(it.def),reveal:it.term},mcOptions(it.term,wrong));
+}
+function qTermDef(it,cards){
+  const same=cards.filter(c=>c.lid===it.lid&&c.key!==it.key&&norm(c.term)!==norm(it.term));
+  let wrong=distract(it.def,same,3,'def');
+  if(wrong.length<3) wrong=wrong.concat(distract(it.def,cards.filter(c=>norm(c.term)!==norm(it.term)),3-wrong.length,'def'));
+  return Object.assign({kind:'mc',key:it.key,label:'Which description?',src:it.src,prompt:esc(it.term),pclass:'term',long:true,reveal:it.def},mcOptions(it.def,wrong));
+}
+function qTF(it,cards){
+  let def=it.def,truth=true;
+  if(Math.random()<0.5){
+    const others=cards.filter(c=>c.lid===it.lid&&norm(c.term)!==norm(it.term));
+    const pool=others.length?others:cards.filter(c=>norm(c.term)!==norm(it.term));
+    if(pool.length){def=pickOne(pool).def;truth=false;}
+  }
+  return {kind:'two',key:it.key,label:'True or false?',src:it.src,prompt:'<b>'+esc(it.term)+'</b>: '+esc(def),
+    options:['False','True'],answer:truth?1:0,reveal:it.term+': '+it.def};
+}
+function qType(it){
+  return {kind:'type',key:it.key,label:'Type the term',src:it.src,prompt:esc(it.def),accept:[it.term,...it.alt],reveal:it.term};
+}
+function qSort(it){
+  return {kind:'two',key:it.key,label:it.set.title,src:'Sort',prompt:esc(it.text),pclass:'term',options:[it.set.a,it.set.b],answer:it.side,
+    reveal:it.text+' → '+(it.side?it.set.b:it.set.a)};
+}
+function qNext(it){
+  const s=it.seq,ans=s.steps[it.i+1];
+  let wrong=shuffle(s.steps.filter((x,j)=>j!==it.i&&j!==it.i+1)).slice(0,3);
+  if(wrong.length<3){const extra=shuffle(SEQUENCES.flatMap(q=>q.steps)).filter(x=>x!==ans&&!wrong.includes(x));wrong=wrong.concat(extra.slice(0,3-wrong.length));}
+  return Object.assign({kind:'mc',key:it.key,label:'What comes next?',src:s.title,
+    prompt:'In the <b>'+esc(s.title.toLowerCase())+'</b>, what comes right after<br>“'+esc(s.steps[it.i])+'”?',
+    reveal:s.steps[it.i]+' → '+ans},mcOptions(ans,wrong));
+}
+function qSpot(it){
+  const parts=SYSTEMS[it.sys].parts;
+  const wrong=shuffle(parts.filter(p=>p.id!==it.part.id)).slice(0,3).map(p=>p.name);
+  return Object.assign({kind:'mc',key:it.key,label:'Name the glowing structure',src:SYSTEMS[it.sys].name,
+    prompt:'Which structure is glowing?',spot:it,reveal:it.part.name},mcOptions(it.part.name,wrong));
+}
+function describeKey(it){
+  if(!it) return '';
+  if(it.type==='c') return '<b>'+esc(it.term)+'</b>: '+esc(it.def);
+  if(it.type==='s') return '<b>'+esc(it.text)+'</b> → '+esc(it.side?it.set.b:it.set.a);
+  if(it.type==='n') return esc(it.seq.title)+': <b>'+esc(it.seq.steps[it.i])+'</b> → <b>'+esc(it.seq.steps[it.i+1])+'</b>';
+  if(it.type==='q') return esc(it.seq.title)+', step '+(it.i+1)+': <b>'+esc(it.seq.steps[it.i])+'</b>';
+  if(it.type==='p') return esc(SYSTEMS[it.sys].name)+': <b>'+esc(it.part.name)+'</b>';
+  return '';
+}
+
+/* ========== 3D scene ========== */
+const GL={ok:false,sys:null,hl:{},labels:false,onPick:null,meshes:{},anchors:{}};
+const app=$('#app'),stage=$('#stage'),canvas=$('#gl');
+let renderer,scene,camera,model,inner,ray,ndc;
+let baseDist=30,zoom=1,lastW=0,lastH=0,lastInteract=0;
+const ptrs=new Map();let dragMoved=false,pinch0=0,zoom0=1;
+
+function initGL(){
+  if(!HAS3D){$('#nogl').hidden=false;return;}
+  try{
+    renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  }catch(e){$('#nogl').hidden=false;return;}
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(34,1,0.1,500);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x2a3440,0.7));
+  const key=new THREE.DirectionalLight(0xffffff,0.8);key.position.set(6,10,14);scene.add(key);
+  const rim=new THREE.DirectionalLight(0x9ec3ff,0.4);rim.position.set(-8,-4,-10);scene.add(rim);
+  model=new THREE.Group();inner=new THREE.Group();model.add(inner);scene.add(model);
+  ray=new THREE.Raycaster();ndc=new THREE.Vector2();
+  GL.ok=true;
+  bindPointer();
+  requestAnimationFrame(frame);
+}
+function disposeInner(){
+  for(let i=inner.children.length-1;i>=0;i--){const c=inner.children[i];inner.remove(c);
+    c.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
+  GL.meshes={};GL.anchors={};
+}
+function addGhost(){
+  [E(0,1.8,0,2.0,3.0,1.1,C.ghost,0.07),E(0,7.25,0.15,1.15,1.3,1.1,C.ghost,0.07),
+   tubeVar([[0,4.8,0],[0,5.9,0]],()=>0.35,C.ghost,0.07),
+   tubeVar([[1.9,4.2,0],[2.6,2.0,0],[3.3,-0.6,0.2]],()=>0.28,C.ghost,0.07),
+   tubeVar([[-1.9,4.2,0],[-2.6,2.0,0],[-3.3,-0.6,0.2]],()=>0.28,C.ghost,0.07),
+   tubeVar([[0.9,-1.2,0],[1.0,-4.0,0],[1.0,-7.0,0.2]],()=>0.42,C.ghost,0.07),
+   tubeVar([[-0.9,-1.2,0],[-1.0,-4.0,0],[-1.0,-7.0,0.2]],()=>0.42,C.ghost,0.07)
+  ].forEach(m=>{m.userData.ghost=true;inner.add(m);});
+}
+function showSystem(key,keepRot){
+  if(!GL.ok||!SYSTEMS[key]) return;
+  if(GL.sys===key) return;
+  GL.sys=key;disposeInner();
+  const keep=model.rotation.clone();
+  model.rotation.set(0,0,0);inner.position.set(0,0,0);model.updateMatrixWorld(true);
+  const S=SYSTEMS[key],partBox=new THREE.Box3();
+  S.parts.forEach(p=>{
+    const ms=p.build();GL.meshes[p.id]=ms;const pb=new THREE.Box3();
+    ms.forEach(m=>{m.userData.part=p.id;m.userData.soft=!!p.soft;inner.add(m);m.updateMatrixWorld(true);pb.expandByObject(m);});
+    GL.anchors[p.id]=pb.getCenter(new THREE.Vector3());partBox.union(pb);
+  });
+  if(!S.noBody) addGhost();
+  const c=partBox.getCenter(new THREE.Vector3());
+  inner.position.set(-c.x,-c.y,-c.z);
+  GL.radius=partBox.getSize(new THREE.Vector3()).length()/2;
+  if(keepRot) model.rotation.copy(keep); else {model.rotation.set(0,S.rot||0,0);zoom=1;}
+  lastW=0;
+  setSpecLabel(key);
+  buildLabels();
+}
+function frameCamera(){
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h) return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;
+  const v=camera.fov*Math.PI/360,hz=Math.atan(Math.tan(v)*camera.aspect),f=Math.min(v,hz);
+  baseDist=(GL.radius||8)/Math.sin(f)*0.95;
+  camera.near=baseDist/50;camera.far=baseDist*10;camera.updateProjectionMatrix();
+}
+function partAt(x,y){
+  const r=canvas.getBoundingClientRect();if(!r.width) return null;
+  ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);
+  ray.setFromCamera(ndc,camera);
+  const hits=ray.intersectObjects(inner.children,false).filter(h=>h.object.userData.part);
+  const hard=hits.find(h=>!h.object.userData.soft);
+  return (hard||hits[0]||{object:{userData:{}}}).object.userData.part||null;
+}
+function bindPointer(){
+  canvas.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});dragMoved=false;lastInteract=now();
+    try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+    if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);zoom0=zoom;}});
+  canvas.addEventListener('pointermove',e=>{
+    lastInteract=now();
+    const p=ptrs.get(e.pointerId);
+    if(!p){hover(e);return;}
+    if(ptrs.size===2){p.x=e.clientX;p.y=e.clientY;const [a,b]=[...ptrs.values()];
+      const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0>0) zoom=clamp(zoom0*pinch0/d,0.35,2.5);dragMoved=true;return;}
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    if(Math.abs(dx)+Math.abs(dy)>3) dragMoved=true;
+    model.rotation.y+=dx*0.009;model.rotation.x=clamp(model.rotation.x+dy*0.006,-1.2,1.2);
+    p.x=e.clientX;p.y=e.clientY;$('#tip').hidden=true;
+  });
+  const up=e=>{
+    if(ptrs.has(e.pointerId)&&ptrs.size===1&&!dragMoved&&GL.onPick){const id=partAt(e.clientX,e.clientY);if(id) GL.onPick(id);}
+    ptrs.delete(e.pointerId);
+  };
+  canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',e=>ptrs.delete(e.pointerId));
+  canvas.addEventListener('pointerleave',()=>{$('#tip').hidden=true;});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();lastInteract=now();zoom=clamp(zoom*(1+e.deltaY*0.001),0.35,2.5);},{passive:false});
+}
+function hover(e){
+  const tip=$('#tip');
+  if(!GL.onPick){tip.hidden=true;canvas.style.cursor='';return;}
+  const id=partAt(e.clientX,e.clientY);
+  if(!id){tip.hidden=true;canvas.style.cursor='';return;}
+  const r=stage.getBoundingClientRect(),p=SYSTEMS[GL.sys].parts.find(x=>x.id===id);
+  tip.textContent=p.name;tip.style.left=(e.clientX-r.left)+'px';tip.style.top=(e.clientY-r.top)+'px';
+  tip.hidden=false;canvas.style.cursor='pointer';
+}
+function buildLabels(){
+  const L=$('#labels');L.innerHTML='';
+  if(!GL.sys) return;
+  SYSTEMS[GL.sys].parts.forEach(p=>{const d=document.createElement('div');d.className='lbl';d.dataset.id=p.id;d.textContent=p.name;d.hidden=true;L.appendChild(d);});
+}
+function frame(){
+  requestAnimationFrame(frame);
+  if(!app.classList.contains('show3d')||!GL.sys) return;
+  if(stage.clientWidth!==lastW||stage.clientHeight!==lastH){lastW=stage.clientWidth;lastH=stage.clientHeight;frameCamera();}
+  if(!ptrs.size&&now()-lastInteract>3500) model.rotation.y+=0.0032;
+  camera.position.set(0,0,baseDist*zoom);camera.lookAt(0,0,0);
+  const t=now()/1000;
+  for(const id in GL.meshes){
+    const mode=GL.hl[id];
+    const k=mode==='quiz'?0.35+0.3*Math.sin(t*5):mode==='sel'?0.32:0;
+    for(const m of GL.meshes[id]){m.material.emissive.setHex(C.glow);m.material.emissiveIntensity=k;}
+  }
+  renderer.render(scene,camera);
+  const w=lastW,h=lastH,L=$('#labels');
+  for(const el of L.children){
+    const id=el.dataset.id,show=(GL.labels||GL.hl[id]==='sel')&&GL.hl[id]!=='quiz';
+    if(!show){el.hidden=true;continue;}
+    const v=GL.anchors[id].clone();inner.localToWorld(v);v.project(camera);
+    if(v.z>1){el.hidden=true;continue;}
+    el.hidden=false;el.classList.toggle('on',GL.hl[id]==='sel');
+    el.style.left=((v.x+1)/2*w)+'px';el.style.top=((1-v.y)/2*h)+'px';
+  }
+}
+
+/* ========== modes ========== */
+const MODES={
+  blitz:{name:'Blitz',secs:60,keys:'1 2 3 4',desc:'Rapid multiple choice, terms and descriptions both ways.'},
+  tf:{name:'True or false',secs:45,keys:'← false, → true',desc:'Is the term matched with the right description? Snap judgements.'},
+  type:{name:'Type sprint',secs:90,keys:'Enter checks, Tab skips',desc:'Type the term from its description. Close spellings count.'},
+  sort:{name:'Sort',secs:45,keys:'← →',desc:'Throw each item into the right bin: sympathetic or parasympathetic, rods or cones…'},
+  next:{name:'What comes next',secs:60,keys:'1 2 3 4',desc:'Pathways one jump at a time: what follows this step?'},
+  seq:{name:'Pathway builder',secs:120,keys:'1 to 9, 0',desc:'Tap the steps of a whole pathway in order. Wrong taps cost time.'},
+  spot:{name:'Spot it',secs:60,keys:'1 2 3 4',needs3d:true,desc:'A structure glows on the 3D model. Name it before time runs out.'},
+  gauntlet:{name:'Gauntlet',secs:120,keys:'mixed',desc:'Everything mixed: choice, true/false, sort, next step and typing.'},
+  weak:{name:'Flagged items',secs:0,target:20,keys:'mixed',desc:'Only the items you keep missing. Ends when you get 20 right.'},
+  missed:{name:'Fix the misses',secs:0,keys:'mixed',desc:''}
+};
+let R=null;          /* current round */
+let LAST=null;       /* last finished round, for the results screen */
+let spotSys='all';
+
+function makeGen(mode,list){
+  const cards=cardItems(),sorts=sortItems(),nexts=nextItems(),parts=GL.ok?partItems(spotSys):[];
+  const fromCard=it=>{const r=Math.random();return mode==='blitz'?(r<0.6?qDefTerm(it,cards):qTermDef(it,cards))
+    :r<0.4?qDefTerm(it,cards):r<0.7?qTF(it,cards):r<0.85?qTermDef(it,cards):qType(it);};
+  const byItem=(it)=>{
+    if(it.type==='c') return fromCard(it);
+    if(it.type==='s') return qSort(it);
+    if(it.type==='n') return qNext(it);
+    if(it.type==='q') return qNext({seq:it.seq,i:Math.max(0,it.i-1),key:'n:'+it.seq.id+':'+Math.max(0,it.i-1)});
+    if(it.type==='p') return qSpot(it);
+  };
+  const single={blitz:[cards,fromCard],tf:[cards,it=>qTF(it,cards)],type:[cards,qType],sort:[sorts,qSort],next:[nexts,qNext],spot:[parts,qSpot]}[mode];
+  if(single) return single[0].length>=2?{pool:single[0],build:single[1]}:null;
+  if(mode==='gauntlet'){
+    const kinds=[[cards,3,it=>qDefTerm(it,cards)],[cards,2,it=>qTermDef(it,cards)],[cards,2,it=>qTF(it,cards)],[sorts,2,qSort],[nexts,2,qNext],[cards,1,qType]]
+      .filter(k=>k[0].length>=2);
+    if(!kinds.length) return null;
+    return {mixed:kinds};
+  }
+  const items=(list||[]).filter(it=>it&&(it.type!=='p'||GL.ok));
+  return items.length?{pool:items,build:byItem}:null;
+}
+function startRound(mode,list){
+  if(MODES[mode].needs3d&&!GL.ok){toast('The 3D viewer is not available here');return;}
+  if(mode==='seq') return startSeq();
+  const gen=makeGen(mode,list);
+  if(!gen){toast(mode==='weak'?'Nothing flagged yet. Run a few protocols first.':'Not enough items in the selected topics');return;}
+  const cfg=MODES[mode];
+  R={mode,cfg,gen,score:0,combo:0,bestCombo:0,n:0,correct:0,recent:[],retry:[],missed:new Map(),
+     target:mode==='weak'?cfg.target:mode==='missed'?Math.min(30,(list||[]).length*2):0,
+     dur:cfg.secs*1000,endAt:cfg.secs?now()+cfg.secs*1000:0,locked:false,q:null,started:now(),events:[]};
+  setView('round');nextQ();startTimer();
+}
+function pickItem(pool){
+  const due=R.retry.findIndex(r=>r.due<=R.n);
+  if(due>=0){const r=R.retry.splice(due,1)[0];return r;}
+  const it=pickWeighted(pool,R.recent);
+  return {it};
+}
+function nextQ(){
+  if(!R) return;
+  if(R.target&&R.correct>=R.target) return endRound();
+  let q;
+  if(R.gen.mixed){
+    const due=R.retry.findIndex(r=>r.due<=R.n);
+    if(due>=0){const r=R.retry.splice(due,1)[0];q=r.build(r.it);q.build=r.build;q.item=r.it;}
+    else{let tot=0;const w=R.gen.mixed.map(k=>(tot+=k[1]));const x=Math.random()*tot;const k=R.gen.mixed[w.findIndex(v=>v>=x)];
+      const it=pickWeighted(k[0],R.recent);q=k[2](it);q.build=k[2];q.item=it;}
+  } else {
+    const p=pickItem(R.gen.pool);q=R.gen.build(p.it);q.build=R.gen.build;q.item=p.it;
+  }
+  R.recent.push(q.key);if(R.recent.length>4) R.recent.shift();
+  R.q=q;R.locked=false;R.qStart=now();R.hinted=false;
+  if(q.spot){app.classList.add('show3d');showSystem(q.spot.sys,true);GL.hl={[q.spot.part.id]:'quiz'};GL.onPick=null;}
+  else if(app.classList.contains('show3d')&&VIEW==='round'){app.classList.remove('show3d');GL.hl={};}
+  renderRound();
+}
+function mult(){return Math.min(5,1+Math.floor(R.combo/5));}
+function scoreOk(ms){
+  R.combo++;R.bestCombo=Math.max(R.bestCombo,R.combo);R.correct++;
+  R.score+=10*mult()+(ms<2500?5:0);
+}
+function scoreBad(){
+  R.combo=0;
+  if(R.endAt) R.endAt-=2000;
+  R.missed.set(R.q.key,R.q.item);
+  R.retry.push({it:R.q.item,build:R.q.build,due:R.n+3});
+}
+function answer(i){
+  if(!R||R.locked||!R.q||R.q.kind==='type') return;
+  const q=R.q,ok=i===q.answer,ms=now()-R.qStart;
+  R.locked=true;R.n++;record(q.key,ok,ms);R.events.push({p:roundProgress(),ok});
+  ok?scoreOk(ms):scoreBad();
+  blip(ok?'ok':'no');monitorBeat(ok);
+  document.querySelectorAll('.opt').forEach((b,j)=>{
+    if(j===q.answer) b.classList.add('ok'); else if(j===i) b.classList.add('no'); else if(!ok) b.classList.add('fade');});
+  const fb=$('#fb');
+  if(ok){fb.className='fb ok';fb.textContent=R.combo>=5&&R.combo%5===0?'Combo ×'+mult()+'!':'Correct';}
+  else{fb.className='fb no';fb.innerHTML='Answer: <b>'+esc(q.reveal)+'</b>';$('#prompt').classList.add('shake');}
+  updateStats(true);
+  setTimeout(nextQ,ok?260:1300);
+}
+function submitType(skip){
+  if(!R||R.locked||!R.q||R.q.kind!=='type') return;
+  const inp=$('#ans'),v=norm(inp.value);
+  if(!v&&!skip) return;
+  const q=R.q,ms=now()-R.qStart;
+  let ok=false,exact=false;
+  if(!skip) for(const a of q.accept){const n=norm(a);
+    if(n===v){ok=exact=true;break;}
+    const tol=n.length>=10?2:n.length>=5?1:0;
+    if(tol&&lev(n,v)<=tol) ok=true;}
+  R.locked=true;R.n++;record(q.key,ok,ms);R.events.push({p:roundProgress(),ok});
+  if(ok){R.combo++;R.bestCombo=Math.max(R.bestCombo,R.combo);R.correct++;R.score+=(R.hinted?5:10)*mult()+(ms<4000?5:0);} else scoreBad();
+  blip(ok?'ok':'no');monitorBeat(ok);
+  inp.classList.add(ok?'ok':'no');inp.disabled=true;
+  const fb=$('#fb');
+  if(ok){fb.className='fb ok';fb.innerHTML=exact?'Correct':'Accepted. Spelling: <b>'+esc(q.reveal)+'</b>';}
+  else{fb.className='fb no';fb.innerHTML=(skip?'Skipped. ':'')+'Answer: <b>'+esc(q.reveal)+'</b>';$('#prompt').classList.add('shake');}
+  updateStats(true);
+  setTimeout(nextQ,ok?(exact?300:900):1500);
+}
+let timerId=null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId=setInterval(()=>{
+    if(!R) return clearInterval(timerId);
+    if(R.paused) return;
+    if(R.endAt&&now()>=R.endAt){if(!R.locked||now()>=R.endAt+1400) endRound();}
+    if(R.q&&R.q.kind==='type'&&!R.locked&&!R.hinted&&now()-R.qStart>4500){
+      R.hinted=true;const h=$('#hint');const a=R.q.reveal;
+      if(h) h.textContent='Hint: starts with “'+a[0].toUpperCase()+'”, '+a.length+' characters';}
+    updateStats(false);drawStrip();
+  },100);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!R||!R.endAt) return;
+  if(document.hidden){R.paused=now();}
+  else if(R.paused){R.endAt+=now()-R.paused;R.qStart+=now()-R.paused;R.paused=0;}
+});
+function endRound(early){
+  if(!R) return;
+  clearInterval(timerId);flush();
+  const r=R;R=null;GL.hl={};
+  const full=!early&&(r.cfg.secs?true:r.correct>=r.target);
+  const prev=BEST[r.mode]||0,pb=full&&r.score>prev&&r.cfg.secs>0;
+  if(pb){BEST[r.mode]=r.score;store.set('best',BEST);}
+  LAST={mode:r.mode,score:r.score,n:r.n,correct:r.correct,bestCombo:r.bestCombo,pb,prev,missed:[...r.missed.values()],
+        secs:Math.round((now()-r.started)/1000),early,acc:r.n?Math.round(100*r.correct/r.n):0};
+  const sc=$('#strip');try{LAST.strip=sc&&sc.width?sc.toDataURL():null;}catch(e){LAST.strip=null;}
+  app.classList.remove('show3d');
+  setView('results');
+}
+
+/* ========== round screen: patient monitor ========== */
+function monitorHTML(label,src,promptHTML,pclass){
+  return `<div class="monitor">
+    <div class="mrow"><span class="ch">${esc(label)}</span><span class="src">${esc(src)}</span></div>
+    <canvas id="strip" aria-hidden="true"></canvas>
+    <div class="prompt ${pclass||''}" id="prompt">${promptHTML}</div>
+    <div class="numerics">
+      <div class="num s"><small>Score</small><b id="rScore">0</b></div>
+      <div class="num c"><small>Combo</small><b id="rCombo">×1</b></div>
+      <div class="num r"><small>Correct</small><b id="rCorrect">0/0</b></div>
+      <div class="num t" id="rTimeBox"><small id="rTimeL">Time left</small><b id="rTime">–</b></div>
+    </div></div>`;
+}
+function footHTML(keys){
+  return `<div class="mfoot"><span class="keys">Keys: ${esc(keys)}. Esc ends the round.</span><button class="btn" data-act="endround">End round</button></div>`;
+}
+function renderRound(){
+  const q=R.q;let body='';
+  if(q.kind==='mc'){
+    body=`<div class="opts">${q.options.map((o,i)=>`<button class="opt ${q.long?'long':''}" data-act="ans" data-v="${i}"><span class="k">${i+1}</span>${esc(o)}</button>`).join('')}</div>`;
+  } else if(q.kind==='two'){
+    body=`<div class="opts two">${q.options.map((o,i)=>`<button class="opt" data-act="ans" data-v="${i}"><span class="k">${i?'→':'←'}</span>${esc(o)}</button>`).join('')}</div>`;
+  } else {
+    body=`<input id="ans" class="lcd" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="type the term" aria-label="Type the term">
+      <div class="hint" id="hint"></div>
+      <div class="actions" style="margin-top:0"><button class="btn primary" data-act="typego">Check <kbd>Enter</kbd></button><button class="btn" data-act="typeskip">Skip <kbd>Tab</kbd></button></div>`;
+  }
+  $('#view').innerHTML=`<div class="round">${monitorHTML(q.label,q.src,q.prompt,q.pclass)}${body}
+    <div class="fb" id="fb"></div>${footHTML(R.cfg.keys)}</div>`;
+  updateStats(false);drawStrip();
+  if(q.kind==='type') setTimeout(()=>{const i=$('#ans');if(i) i.focus();},20);
+}
+function updateStats(pop){
+  if(!R) return;
+  const s=$('#rScore');if(!s) return;
+  s.textContent=R.score;
+  const c=$('#rCombo');c.textContent='×'+mult();
+  if(pop&&R.combo&&R.combo%5===0){c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');}
+  $('#rCorrect').textContent=R.correct+'/'+R.n;
+  if(R.endAt){
+    const left=Math.max(0,R.endAt-now());
+    $('#rTime').textContent=Math.ceil(left/1000)+'s';
+    $('#rTimeBox').classList.toggle('low',left<10000);
+  } else if(R.target){
+    $('#rTimeL').textContent='Target';$('#rTime').textContent=R.correct+'/'+R.target;
+  }
+}
+
+/* ========== pathway builder ========== */
+function seqWeight(s){return s.steps.reduce((t,_,i)=>t+weight('q:'+s.id+':'+i),0)/s.steps.length;}
+function startSeq(){
+  const seqs=seqList();
+  if(!seqs.length){toast('No pathways in the selected topics');return;}
+  R={mode:'seq',cfg:MODES.seq,score:0,combo:0,bestCombo:0,n:0,correct:0,missed:new Map(),recent:[],events:[],
+     dur:MODES.seq.secs*1000,endAt:now()+MODES.seq.secs*1000,started:now(),seqs,done:0};
+  setView('round');nextSeq();startTimer();
+}
+function nextSeq(){
+  const pool=R.seqs.filter(s=>!R.recent.includes(s.id)),list=pool.length?pool:R.seqs;
+  let tot=0;const w=list.map(s=>(tot+=seqWeight(s)));const x=Math.random()*tot;
+  const s=list[w.findIndex(v=>v>=x)]||list[0];
+  R.recent.push(s.id);if(R.recent.length>Math.min(3,R.seqs.length-1)) R.recent.shift();
+  R.seq=s;R.si=0;R.order=shuffle(s.steps.map((_,i)=>i));R.q={kind:'seq'};R.locked=false;R.qStart=now();
+  renderSeq();
+}
+function renderSeq(){
+  const s=R.seq;
+  const log=s.steps.slice(0,R.si).map((t,i)=>`<div><i>${String(i+1).padStart(2,'0')}</i>${esc(t)}</div>`).join('');
+  $('#view').innerHTML=`<div class="round">${monitorHTML('Pathway builder',s.steps.length+' steps',esc(s.title),'term')}
+    <div class="seqleft" id="seqleft">${R.order.map((idx,j)=>`<button class="opt ${idx<R.si?'fade':''}" data-act="seq" data-v="${idx}" ${idx<R.si?'disabled':''}><span class="k">${(j+1)%10}</span>${esc(s.steps[idx])}</button>`).join('')}</div>
+    <div class="fb" id="fb"></div>${footHTML(MODES.seq.keys)}</div>`;
+  if(log){const m=document.querySelector('.monitor .prompt');m.insertAdjacentHTML('afterend',`<div class="seqlog">${log}</div>`);}
+  updateStats(false);drawStrip();
+}
+function seqTap(idx){
+  if(!R||R.mode!=='seq'||R.locked) return;
+  const key='q:'+R.seq.id+':'+R.si,ms=now()-R.qStart,ok=idx===R.si;
+  R.n++;record(key,ok,ms);R.events.push({p:roundProgress(),ok});blip(ok?'ok':'no');
+  if(ok){
+    R.combo++;R.bestCombo=Math.max(R.bestCombo,R.combo);R.correct++;R.score+=10*mult();monitorBeat(true);
+    R.si++;R.qStart=now();
+    if(R.si>=R.seq.steps.length){
+      R.score+=20;R.done++;R.locked=true;renderSeq();
+      const fb=$('#fb');fb.className='fb ok';fb.textContent='Pathway complete, +20';
+      setTimeout(()=>{if(R&&R.mode==='seq') nextSeq();},750);
+    } else renderSeq();
+  } else {
+    R.combo=0;R.endAt-=2000;monitorBeat(false);
+    R.missed.set(key,{type:'q',key,seq:R.seq,i:R.si});
+    const b=document.querySelector(`[data-act="seq"][data-v="${idx}"]`);
+    if(b){b.classList.add('no','shake');setTimeout(()=>b.classList.remove('no','shake'),400);}
+    const fb=$('#fb');fb.className='fb no';fb.textContent='Not yet. Step '+(R.si+1)+' comes before that one.';
+    updateStats(false);
+  }
+}
+
+/* ========== results: lab report ========== */
+function renderResults(){
+  const r=LAST,cfg=MODES[r.mode],acc=r.acc,missed=r.missed.slice(0,14);
+  const st=!r.n?['abn','No sample','nothing answered']:acc>=85?['','Within normal range','reviewed']:acc>=65?['border','Borderline','repeat recommended']:['abn','Abnormal','repeat the test'];
+  const d=new Date(),when=d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+  const best=BEST[r.mode];
+  $('#view').innerHTML=`<div class="report">
+    <div class="rhead"><div><h2>Lab report</h2><div class="small">${esc(cfg.name)} round</div></div>
+      <div class="stamp ${st[0]}">${st[1]}<small>${st[2]}</small></div>
+      <dl><dt>Date</dt><dd>${esc(when)}</dd><dt>Duration</dt><dd>${r.secs} s</dd><dt>Status</dt><dd>${r.early?'Stopped early':'Complete'}</dd></dl></div>
+    <table class="rtable"><tr><th>Measure</th><th>Result</th><th></th><th>Reference</th></tr>
+      <tr><td>Accuracy</td><td class="v">${acc}%</td><td class="f ${acc>=85?'ok':''}">${r.n&&acc<85?'L':''}</td><td>85 to 100%</td></tr>
+      <tr><td>Score</td><td class="v">${r.score}</td><td class="f ok">${r.pb?'PB':''}</td><td>${r.pb?'Previous best '+r.prev:best?'Your best is '+best:'No earlier result'}</td></tr>
+      <tr><td>Answered</td><td class="v">${r.n}</td><td></td><td></td></tr>
+      <tr><td>Best combo</td><td class="v">${r.bestCombo}</td><td></td><td>Every 5 in a row raises the multiplier</td></tr>
+    </table>
+    ${r.strip?`<div class="rtrace"><img src="${r.strip}" alt="Round trace: green beats were correct, red beats were missed"></div>`:''}
+    <div class="flags">${missed.length?`<h3>Flagged results (${r.missed.length})</h3><ol>${missed.map(it=>`<li>${describeKey(it)}</li>`).join('')}</ol>`:'<h3>No flagged results</h3>'}</div>
+  </div>
+  <div class="actions" style="justify-content:center">
+    <button class="btn primary" data-act="again">Run it again <kbd>Enter</kbd></button>
+    ${r.missed.length?`<button class="btn" data-act="fixmissed">Drill the ${r.missed.length} flagged <kbd>M</kbd></button>`:''}
+    <button class="btn" data-act="nav" data-v="train">Back to training <kbd>Esc</kbd></button>
+  </div>`;
+}
+
+/* ========== patient monitor ========== */
+const gauss=(x,m,s)=>Math.exp(-((x-m)*(x-m))/(2*s*s));
+function ecgShape(p,ect){
+  if(ect) return 0.95*gauss(p,0.27,0.035)-0.5*gauss(p,0.36,0.045)+0.1*gauss(p,0.55,0.05);
+  return 0.12*gauss(p,0.12,0.025)-0.12*gauss(p,0.225,0.008)+1.0*gauss(p,0.245,0.009)-0.26*gauss(p,0.265,0.01)+0.24*gauss(p,0.45,0.04);
+}
+const MON={x:0,phase:0,bpm:64,target:64,ect:false,ys:[],cs:[],alarmT:0};
+function monitorBeat(ok){
+  const combo=R?R.combo:0;
+  MON.target=ok?64+Math.min(66,combo*3):64;
+  if(ok){if(MON.phase>0.3) MON.phase=0.15;}
+  else{MON.ect=true;MON.phase=0.15;MON.alarmT=now()+900;}
+}
+function monitorFrame(){
+  requestAnimationFrame(monitorFrame);
+  const c=$('#ecg');if(!c||!c.offsetWidth) return;
+  const ctx=c.getContext('2d'),W=c.width,H=c.height;
+  if(!R) MON.target=64;
+  MON.bpm+=(MON.target-MON.bpm)*0.02;
+  const pxPerSec=110,step=pxPerSec/60,beatPx=pxPerSec*60/MON.bpm;
+  for(let s=0;s<step;s++){
+    MON.phase+=1/beatPx;
+    if(MON.phase>=1){MON.phase-=1;MON.ectNow=MON.ect;MON.ect=false;}
+    const xi=Math.floor(MON.x)%W;
+    MON.ys[xi]=H*0.58-ecgShape(MON.phase,MON.ectNow)*H*0.42;
+    MON.cs[xi]=MON.ectNow?1:0;
+    MON.x=(MON.x+1)%W;
+  }
+  ctx.clearRect(0,0,W,H);
+  ctx.lineWidth=2.4;ctx.lineJoin='round';
+  const head=Math.floor(MON.x)%W;
+  let col=-1;
+  for(let i=0;i<W;i++){
+    if(MON.ys[i]===undefined||(i>head&&i<head+14)){if(col>=0){ctx.stroke();col=-1;}continue;}
+    const cc=MON.cs[i];
+    if(cc!==col){if(col>=0) ctx.stroke();ctx.beginPath();ctx.strokeStyle=cc?'#ff4b4b':'#4be38a';ctx.moveTo(i,MON.ys[i]);col=cc;}
+    else ctx.lineTo(i,MON.ys[i]);
+  }
+  if(col>=0) ctx.stroke();
+  ctx.fillStyle='#d8ffe9';ctx.beginPath();ctx.arc(head,MON.ys[(head+W-1)%W]||H*0.58,2.6,0,7);ctx.fill();
+  const hr=$('#vHr');
+  if(hr){hr.textContent=Math.round(MON.bpm);hr.parentNode.classList.toggle('alarm',now()<MON.alarmT);}
+}
+/* round strip: dim rhythm up to the sweep head, answers drawn as full beats */
+function roundProgress(){
+  if(!R) return 0;
+  if(R.endAt) return clamp(1-(R.endAt-now())/R.dur,0,1);
+  return R.target?clamp(R.correct/R.target,0,1):0;
+}
+function drawStrip(){
+  const c=$('#strip');if(!c||!R) return;
+  const dpr=Math.min(window.devicePixelRatio||1,2),W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);
+  if(!W) return;
+  if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
+  const ctx=c.getContext('2d'),mid=H*0.62,amp=H*0.5,px=roundProgress()*W,beat=46*dpr;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(75,227,138,.12)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=beat/2){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  ctx.strokeStyle='#2c8f5b';ctx.lineWidth=1.6*dpr;ctx.beginPath();
+  for(let x=0;x<=px;x++){const y=mid-ecgShape((x%beat)/beat,false)*amp*0.35;x?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+  ctx.stroke();
+  for(const e of R.events||[]){
+    const ex=e.p*W,w=beat*1.1;
+    ctx.strokeStyle=e.ok?'#4be38a':'#ff4b4b';ctx.lineWidth=2.2*dpr;ctx.beginPath();
+    for(let i=0;i<=w;i++){const y=mid-ecgShape(i/w,!e.ok)*amp;i?ctx.lineTo(ex-w*0.25+i,y):ctx.moveTo(ex-w*0.25+i,y);}
+    ctx.stroke();
+  }
+  ctx.fillStyle='#d8ffe9';ctx.beginPath();ctx.arc(px,mid,3*dpr,0,7);ctx.fill();
+}
+/* static three-trace screen for the Gauntlet card */
+function drawHeroScreen(){
+  const c=$('#heroScreen');if(!c) return;
+  const dpr=Math.min(window.devicePixelRatio||1,2),W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);if(!W) return;
+  c.width=W;c.height=H;const ctx=c.getContext('2d');
+  const row=(col,yc,a,fn)=>{ctx.strokeStyle=col;ctx.lineWidth=1.6*dpr;ctx.beginPath();for(let x=0;x<W;x++){const y=yc-fn(x)*a;x?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();};
+  const b=60*dpr;
+  row('#4be38a',H*0.36,H*0.26,x=>ecgShape((x%b)/b,false));
+  row('#3fd3f0',H*0.68,H*0.1,x=>{const p=(x%b)/b;return Math.max(0,Math.sin(p*Math.PI*1.4))*(1-p*0.6);});
+  row('#f4d35e',H*0.9,H*0.06,x=>Math.sin(x/(b*1.8)*Math.PI*2));
+}
+requestAnimationFrame(monitorFrame);
+
+/* ========== views ========== */
+let VIEW='train',exSys='nervous',exPart=null;
+const capOf=g=>`--cap:${capColor(g)}`;
+const sysCap=k=>k==='eye'||k==='ear'?'senses':k==='nervous'?'cns1':'systems';
+function setSpecLabel(key){
+  const S=SYSTEMS[key],el=$('#viewLabel');
+  el.innerHTML=`<b>Specimen: ${esc(S.name)}</b><span>${esc(S.view||'')}</span>`;
+  el.style.borderLeftColor=`var(--cap-${sysCap(key)})`;
+}
+function setView(v){
+  VIEW=v;
+  const navv=(v==='round'||v==='results')?'train':v;
+  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===navv)));
+  if(v!=='round') app.classList.toggle('show3d',v==='explore');
+  GL.onPick=v==='explore'?exploreSelect:null;
+  if(v==='explore'){showSystem(exSys);GL.hl=exPart?{[exPart]:'sel'}:{};}
+  else if(v!=='round') GL.hl={};
+  renderView();
+  $('#scroll').scrollTop=0;
+}
+function renderView(){
+  renderTop();
+  if(VIEW==='train') renderHub();
+  else if(VIEW==='explore') renderExplore();
+  else if(VIEW==='lessons') renderLessons();
+  else if(VIEW==='stats') renderStats();
+  else if(VIEW==='import') renderImport();
+  else if(VIEW==='results') renderResults();
+}
+function renderTop(){
+  const d=DAYS[today()]||{n:0,c:0};
+  $('#vAcc').textContent=d.n?Math.round(100*d.c/d.n):'--';
+  $('#vDays').textContent=dayStreak();
+  $('#soundBtn').setAttribute('aria-pressed',String(!!PREF.sound));
+}
+function weakList(){
+  const idx=itemIndex();
+  return Object.keys(SRS).filter(isWeak).map(k=>idx.get(k)).filter(it=>it&&(it.type!=='p'||GL.ok))
+    .sort((a,b)=>weight(b.key)-weight(a.key)).slice(0,40);
+}
+function renderHub(){
+  const g=activeGroups(),L=FOCUS&&findLesson(FOCUS);
+  const counts={};allLessons().forEach(l=>counts[l.group]=(counts[l.group]||0)+l.cards.length);
+  const weakN=weakList().length;
+  const card=(m,extra)=>{const c=MODES[m],dis=c.needs3d&&!GL.ok;
+    return `<button class="mode ${m==='gauntlet'?'hero':''}" data-act="mode" data-v="${m}" ${dis?'disabled':''}>
+      <b>${esc(c.name)}</b><span class="desc">${esc(c.desc)}</span>
+      ${m==='gauntlet'?'<span class="heroscreen"><canvas id="heroScreen"></canvas></span>':''}
+      <span class="meta"><span>${c.secs?c.secs+' seconds':'Untimed'}</span>${extra||(BEST[m]?`<em>Best ${BEST[m]}</em>`:'')}</span></button>`;};
+  $('#view').innerHTML=`
+    <h1 class="h1">Training bench</h1>
+    <p class="lede">Pick a protocol and go. Anything you miss comes back a few questions later, and keeps coming back until you get it right.</p>
+    <div class="section"><h2 class="h2">Sample rack</h2>
+      <div class="rack">${allGroups().map(x=>`<button class="tube ${g.has(x.id)?'on':''}" style="${capOf(x.id)}" data-act="group" data-v="${x.id}" aria-pressed="${g.has(x.id)}" title="${esc(x.sub)}"><span>${esc(x.name)}<small>${counts[x.id]||0}</small></span></button>`).join('')}</div>
+      ${L?`<div class="focusbar">Training one lecture only: <b>${esc(L.title)}</b> <button class="pill" data-act="focusclear">Use the whole rack</button></div>`:''}
+    </div>
+    <div class="section"><h2 class="h2">Protocols</h2><div class="modes">
+      ${card('gauntlet')}${card('blitz')}${card('tf')}${card('sort')}${card('next')}${card('seq')}${card('type')}${card('spot')}
+      ${card('weak',`<em>${weakN?weakN+' flagged':'None flagged'}</em>`)}
+    </div>
+    ${GL.ok?`<div class="spotrow">Spot it uses: ${[['all','All specimens'],...Object.entries(SYSTEMS).map(([k,s])=>[k,s.short])].map(([k,n])=>`<button class="pill ${spotSys===k?'on':''}" data-act="spotsys" data-v="${k}">${esc(n)}</button>`).join('')}</div>`:''}
+    </div>`;
+  requestAnimationFrame(drawHeroScreen);
+}
+function exploreSelect(id){exPart=id;GL.hl={[id]:'sel'};renderExplore();}
+function renderExplore(){
+  const S=SYSTEMS[exSys],p=S.parts.find(x=>x.id===exPart);
+  $('#view').innerHTML=`
+    <div class="chips">${Object.entries(SYSTEMS).map(([k,s])=>`<button class="pill ${k===exSys?'on':''}" data-act="sys" data-v="${k}">${esc(s.short)}</button>`).join('')}
+      <button class="pill ${GL.labels?'on':''}" data-act="labels" aria-pressed="${GL.labels}">Show all labels</button></div>
+    <div class="specinfo" style="margin-top:12px;border-left-color:var(--cap-${sysCap(exSys)})">
+      <div class="small">${esc(S.name)}${p?`, structure ${S.parts.indexOf(p)+1} of ${S.parts.length}`:''}</div>
+      <div class="partname">${p?esc(p.name):'Select a structure'}</div>
+      <p class="what">${esc(p?p.what:'Tap a structure on the specimen, or pick one below.')}</p>
+      ${p?`<ul class="facts">${p.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:''}
+    </div>
+    <div class="chips" style="margin-top:12px">${S.parts.map(x=>`<button class="pill ${p&&x.id===p.id?'on':''}" data-act="part" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+    <div class="actions"><button class="btn" data-act="prev">Previous</button><button class="btn" data-act="next">Next</button>
+      <button class="btn primary" data-act="spotquiz" ${GL.ok?'':'disabled'}>Quiz me on this specimen</button></div>`;
+}
+function renderLessons(){
+  const gname={};allGroups().forEach(g=>gname[g.id]=g.name);
+  const ls=allGroups().flatMap(g=>allLessons().filter(l=>l.group===g.id));
+  $('#view').innerHTML=`<h1 class="h1">Lecture archive</h1>
+    <p class="lede">Every lecture's learning goals and terms. Train one lecture on its own with any protocol. The gauge fills as you answer quickly and correctly.</p>
+    <div class="folders">${ls.map(l=>{
+      const m=Math.round(100*masteryOf(l.cards.map((_,i)=>'c:'+l.id+':'+i)));
+      return `<div class="folder" style="${capOf(l.group)}"><span class="tab">${esc(gname[l.group])}</span>
+        <b>${esc(l.title)}</b>
+        <div class="gauge" title="${m}% mastered"><i style="width:${m}%"></i></div>
+        <span class="small">${l.cards.length} terms, ${m}% mastered</span>
+        ${l.goals.length?`<details><summary>Learning goals</summary><ol>${l.goals.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}
+        <details><summary>Terms</summary><ul>${l.cards.map(c=>`<li><b>${esc(c.term)}</b>: ${esc(c.def)}</li>`).join('')}</ul></details>
+        <div class="row"><button class="btn" data-act="ltrain" data-v="${esc(l.id)}|blitz">Blitz</button><button class="btn" data-act="ltrain" data-v="${esc(l.id)}|tf">True or false</button><button class="btn" data-act="ltrain" data-v="${esc(l.id)}|type">Type</button>${l.sys&&GL.ok?`<button class="btn" data-act="ltrain" data-v="${esc(l.id)}|spot">Spot it</button>`:''}</div></div>`;}).join('')}</div>`;
+}
+function renderStats(){
+  const idx=itemIndex(),seen=Object.keys(SRS).filter(k=>idx.has(k)),all=[...idx.keys()];
+  const groupKeys=gid=>all.filter(k=>{const it=idx.get(k);
+    if(it.type==='c') return (findLessonCached(it.lid)||{}).group===gid;
+    if(it.type==='s') return it.set.group===gid; if(it.type==='n'||it.type==='q') return it.seq.group===gid;
+    return gid==='systems';});
+  const weak=seen.filter(isWeak).map(k=>idx.get(k)).sort((a,b)=>(SRS[b.key].w-SRS[a.key].w)).slice(0,15);
+  const d=DAYS[today()]||{n:0,c:0},tot=Object.values(DAYS).reduce((s,x)=>s+x.n,0);
+  $('#view').innerHTML=`<h1 class="h1">Progress chart</h1>
+    <p class="lede">Saved in this browser only.</p>
+    <div class="chart" style="margin-top:14px">
+      <div class="obs"><div><small>Day streak</small><b>${dayStreak()}</b></div><div><small>Answered today</small><b>${d.n}</b></div>
+        <div><small>Today's accuracy</small><b>${d.n?Math.round(100*d.c/d.n)+'%':'--'}</b></div><div><small>All time</small><b>${tot}</b></div>
+        <div><small>Items seen</small><b>${seen.length}/${all.length}</b></div></div>
+      <div class="section"><h2 class="h2">Mastery by topic</h2><table class="ctable">${allGroups().map(g=>{const ks=groupKeys(g.id),m=Math.round(100*masteryOf(ks));
+        return `<tr style="${capOf(g.id)}"><td><span class="capdot"></span>${esc(g.name)}</td><td class="g"><div class="gauge"><i style="width:${m}%"></i></div></td><td class="n">${m}%</td></tr>`;}).join('')}</table></div>
+      <div class="section"><h2 class="h2">Personal bests</h2><table class="ctable">${Object.entries(MODES).filter(([m,c])=>c.secs).map(([m,c])=>`<tr><td>${esc(c.name)}</td><td class="n">${BEST[m]||'--'}</td></tr>`).join('')}</table></div>
+      <div class="section"><h2 class="h2">Flagged items</h2>${weak.length?`<ol class="flaglist">${weak.map(it=>`<li>${describeKey(it)} <span class="small">(missed ${SRS[it.key].w}×)</span></li>`).join('')}</ol>
+        <div class="actions"><button class="btn primary" data-act="mode" data-v="weak">Train flagged items</button></div>`:'<p class="lede">Nothing flagged. Items you miss appear here.</p>'}</div>
+    </div>
+    <div class="actions"><button class="btn danger" data-act="reset">Reset all progress</button></div>`;
+}
+let _lc=null;function findLessonCached(id){if(!_lc){_lc={};allLessons().forEach(l=>_lc[l.id]=l);}return _lc[id];}
+
+/* ========== reading .docx / .pptx in the browser (no libraries) ========== */
+async function unzip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);
+  let e=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break;}}
+  if(e<0) throw new Error('not a zip file');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};
+  const dec=new TextDecoder();
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    const name=dec.decode(u8.subarray(p+46,p+46+nl));
+    files[name]={method,csize,off};p+=46+nl+xl+cl;
+  }
+  return {names:Object.keys(files),async text(name){
+    const f=files[name];if(!f) return null;
+    const lnl=dv.getUint16(f.off+26,true),lxl=dv.getUint16(f.off+28,true),start=f.off+30+lnl+lxl;
+    const data=u8.slice(start,start+f.csize);
+    if(f.method===0) return dec.decode(data);
+    if(f.method!==8) throw new Error('unsupported compression');
+    if(typeof DecompressionStream==='undefined') throw new Error('this browser cannot unpack Office files');
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  }};
+}
+const xmlText=s=>s.replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+function paras(xml,pTag,tTag){
+  return xml.split('</'+pTag+'>').map(p=>(p.match(new RegExp('<'+tTag+'(?:\\s[^>]*)?>[^<]*</'+tTag+'>','g'))||[]).map(xmlText).join('')).map(s=>s.trim()).filter(Boolean);
+}
+async function fileToText(file){
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  if(ext==='txt'||ext==='md') return await file.text();
+  if(ext==='docx'){const z=await unzip(await file.arrayBuffer());const x=await z.text('word/document.xml');if(!x) throw new Error('no document text found');return paras(x,'w:p','w:t').join('\n');}
+  if(ext==='pptx'){
+    const z=await unzip(await file.arrayBuffer());
+    const slides=z.names.filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>+a.match(/(\d+)\.xml/)[1]-+b.match(/(\d+)\.xml/)[1]);
+    const out=[];
+    for(let i=0;i<slides.length;i++){const ps=paras(await z.text(slides[i]),'a:p','a:t');if(ps.length) out.push('Slide '+(i+1)+': '+ps.join(' | '));
+      const nn=slides[i].replace('slides/slide','notesSlides/notesSlide');const nx=await z.text(nn);
+      if(nx){const np=paras(nx,'a:p','a:t').filter(s=>!/^\d+$/.test(s));if(np.length) out.push('Notes: '+np.join(' '));}}
+    if(!out.length) throw new Error('no slide text found');
+    return out.join('\n');
+  }
+  if(ext==='pdf') throw new Error('PDFs are not supported yet. Download the transcript (.docx) or slides (.pptx) instead');
+  throw new Error('use a .docx, .pptx, .txt or .md file');
+}
+
+/* ========== Claude turns a lecture into study material ========== */
+let SAMPLER=null;
+(async()=>{try{SAMPLER=window.claude&&window.claude.use?await window.claude.use('sample'):null;}catch(e){SAMPLER=null;}if(VIEW==='import') renderImport();})();
+function lecturePrompt(name,text){
+  return `You build study material for an Australian university physiology student from ONE lecture file (a lecture transcript or slide text exported from MyUni).
+Return ONLY a JSON object, no other text:
+{"title": "short lecture title, e.g. 'Cardiovascular 1: Heart structure'",
+ "module": "short topic name shared by lectures in the same module, e.g. 'Cardiovascular'",
+ "goals": ["3 to 5 learning goals; use the stated learning outcomes if the source has them"],
+ "cards": [{"term": "key term", "def": "plain-language description, at most 25 words, without using the term itself"}],
+ "sequences": [{"title": "name of a process or pathway", "steps": ["3 to 10 short steps in order"]}],
+ "sorts": [{"title": "X or Y?", "a": "X", "b": "Y", "items": [["short item", 0], ["short item", 1]]}],
+ "checks": ["statements in the source that conflict with standard physiology or look like transcription errors, each with the correct version"]}
+Rules: 15 to 30 cards covering the examinable content. 0 to 4 sequences, only for real ordered processes. 0 to 3 sorts, each with 6 to 14 items where 0 means a and 1 means b. Use standard physiology; where the source is garbled or wrong, use the correct version in cards and note it in checks. Write in your own words with Australian spelling.
+
+File name: ${name}
+Source text:
+${text.slice(0,60000)}`;
+}
+function cleanLecture(o,fallbackTitle){
+  const str=v=>typeof v==='string'?v.trim():'';
+  const L={title:str(o.title)||fallbackTitle,module:str(o.module).slice(0,40)||null,goals:[],cards:[],seqs:[],sorts:[],checks:[]};
+  (o.goals||[]).forEach(g=>{if(str(g)) L.goals.push(str(g));});
+  (o.cards||[]).forEach(c=>{if(c&&str(c.term)&&str(c.def)) L.cards.push({term:str(c.term),def:str(c.def),alt:[]});});
+  (o.sequences||[]).forEach(s=>{const st=(s&&s.steps||[]).map(str).filter(Boolean).slice(0,10);if(st.length>=3) L.seqs.push({title:str(s.title)||'Pathway',steps:st});});
+  (o.sorts||[]).forEach(s=>{if(!s||!str(s.a)||!str(s.b)) return;const it=(s.items||[]).filter(x=>Array.isArray(x)&&str(x[0])&&(x[1]===0||x[1]===1)).map(x=>[str(x[0]),x[1]]);
+    if(it.length>=4) L.sorts.push({title:str(s.title)||str(s.a)+' or '+str(s.b)+'?',a:str(s.a),b:str(s.b),items:it});});
+  (o.checks||[]).forEach(c=>{if(str(c)) L.checks.push(str(c));});
+  return L;
+}
+function parseJSONish(text){
+  const s=text.indexOf('{'),e=text.lastIndexOf('}');
+  if(s<0||e<s) throw new Error('Claude did not return lecture data');
+  return JSON.parse(text.slice(s,e+1));
+}
+let QUEUE=[];  /* {id,name,status:'reading'|'converting'|'ready'|'error',msg,lecture} */
+async function addFiles(files){
+  for(const f of files){
+    const item={id:Math.random().toString(36).slice(2),name:f.name,status:'reading',msg:'Reading the file',lecture:null};
+    QUEUE.push(item);renderQueue();
+    try{
+      const text=await fileToText(f);
+      const plain=parseLecture(text,f.name.replace(/\.[^.]+$/,''));
+      const looksFormatted=plain.lessons.length&&plain.lessons.reduce((s,l)=>s+l.cards.length,0)>=5&&plain.ignored<text.split('\n').length*0.5;
+      if(looksFormatted){item.lecture=Object.assign(plain.lessons[0],{module:null,sorts:[],checks:[]});item.status='ready';}
+      else if(!SAMPLER){item.status='error';item.msg='This file is a raw transcript. Converting it needs Claude, which is not available in this view. Open the page on claude.ai, or paste formatted notes below.';}
+      else{
+        item.status='converting';item.msg='Claude is reading the lecture';renderQueue();
+        const res=await SAMPLER(lecturePrompt(f.name,text),{modelTier:'default'});
+        item.lecture=cleanLecture(parseJSONish(res.text||''),f.name.replace(/\.[^.]+$/,''));
+        if(!item.lecture.cards.length) throw new Error('no terms came back');
+        item.status='ready';
+      }
+    }catch(err){item.status='error';item.msg=(err&&err.code==='rate_limited')?'Claude is busy right now. Try this file again in a minute.':(err&&err.code==='not_granted')?'Claude access was declined for this page.':'Could not import: '+((err&&err.message)||'unknown error');}
+    renderQueue();
+  }
+}
+function saveQueue(){
+  const ready=QUEUE.filter(q=>q.status==='ready');if(!ready.length) return;
+  const mod=($('#modname')&&$('#modname').value.trim())||null;
+  ready.forEach(q=>{const L=q.lecture;L.id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);if(mod) L.module=mod;imported.push(L);});
+  store.set('imported',imported);_lc=null;
+  if(PREF.groups){allGroups().forEach(g=>{if(!PREF.groups.includes(g.id)) PREF.groups.push(g.id);});store.set('pref',PREF);}
+  const n=ready.reduce((s,q)=>s+q.lecture.cards.length,0);
+  QUEUE=QUEUE.filter(q=>q.status!=='ready');
+  toast(`Saved ${ready.length} lecture${ready.length>1?'s':''} with ${n} terms`);
+  renderImport();
+}
+function queueRow(q){
+  const L=q.lecture;
+  const body=q.status==='ready'?`<div class="small">${esc(L.title)}${L.module?' in '+esc(L.module):''}: ${[[L.cards.length,'term'],[L.seqs.length,'pathway'],[(L.sorts||[]).length,'sort set'],[L.goals.length,'goal']].map(([n,w])=>n+' '+w+(n===1?'':'s')).join(', ')}</div>
+    ${(L.checks||[]).length?`<details><summary>${L.checks.length} thing${L.checks.length>1?'s':''} in the source that looked wrong</summary><ul>${L.checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></details>`:''}`
+    :`<div class="small ${q.status==='error'?'err':''}">${esc(q.msg)}</div>`;
+  return `<div class="qrow ${q.status}"><span class="qled" aria-hidden="true"></span><div><b>${esc(q.name)}</b>${body}</div>
+    <button class="pill" data-act="qdel" data-v="${q.id}">Remove</button></div>`;
+}
+function renderQueue(){
+  const el=$('#queue');if(!el) return;
+  const ready=QUEUE.filter(q=>q.status==='ready'),busy=QUEUE.some(q=>q.status==='reading'||q.status==='converting');
+  const sugg=(ready.find(q=>q.lecture.module)||{lecture:{}}).lecture.module||'';
+  el.innerHTML=QUEUE.length?`${QUEUE.map(queueRow).join('')}
+    ${ready.length?`<div class="saverow"><label>Rack tube for these lectures <input id="modname" class="textin" value="${esc(($('#modname')&&$('#modname').value)||sugg)}" placeholder="e.g. Cardiovascular"></label>
+      <button class="btn primary" data-act="qsave" ${busy?'disabled':''}>Save ${ready.length} lecture${ready.length>1?'s':''}</button></div>`:''}`:'';
+}
+function renderImport(){
+  $('#view').innerHTML=`<h1 class="h1">Import from MyUni</h1>
+    <p class="lede">The page can't sign in to MyUni for you, but it can read the files you download from it.</p>
+    <ol class="steps">
+      <li>In MyUni, open the module for the topic you're studying.</li>
+      <li>Download the lecture transcripts (.docx) or slides (.pptx). Several at once is fine.</li>
+      <li>Drop them below. ${SAMPLER?'Claude reads each one and builds the lecture: goals, terms, pathways and sort sets, plus anything in the transcript that looks wrong.':'Formatted notes import here directly. Raw transcripts need Claude, which this view can\'t reach: open the page on claude.ai to convert them.'}</li>
+      <li>Check the results, name the rack tube (usually the module), and save.</li>
+    </ol>
+    <label class="drop" id="drop"><input type="file" id="file" multiple accept=".docx,.pptx,.txt,.md">
+      <b>Drop lecture files here</b><span>or choose files: .docx transcripts, .pptx slides, .txt or .md notes</span></label>
+    <div id="queue" class="queue"></div>
+    <details class="section"><summary>Or paste formatted notes</summary>
+      <table class="fmt">
+        <tr><td># Lecture title</td><td>starts a new lecture</td></tr>
+        <tr><td>Goal: what you should be able to do</td><td>a learning goal</td></tr>
+        <tr><td>Term: description</td><td>a term to train</td></tr>
+        <tr><td>Sequence: Name: step &gt; step &gt; step</td><td>a pathway to put in order</td></tr></table>
+      <textarea id="src" class="area" placeholder="Paste lecture notes here" aria-label="Lecture notes"></textarea>
+      <div class="actions"><button class="btn" data-act="sample">Load an example</button><button class="btn primary" data-act="parse">Import</button></div>
+      <div class="fb" id="ifb" style="text-align:left"></div>
+    </details>
+    ${imported.length?`<div class="section"><h2 class="h2">Imported lectures</h2><table class="ctable">${imported.map(l=>`<tr><td>${esc(l.title)}${l.module?`<div class="small">${esc(l.module)}</div>`:''}</td><td class="small">${l.cards.length} terms, ${(l.seqs||[]).length} pathways, ${(l.sorts||[]).length} sort sets</td><td class="n"><button class="pill" data-act="idel" data-v="${esc(l.id)}">Delete</button></td></tr>`).join('')}</table></div>`:''}`;
+  renderQueue();
+  const d=$('#drop');
+  d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});
+  d.addEventListener('dragleave',()=>d.classList.remove('over'));
+  d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');addFiles([...e.dataTransfer.files]);});
+}
+document.addEventListener('change',e=>{if(e.target.id==='file'&&e.target.files&&e.target.files.length){addFiles([...e.target.files]);e.target.value='';}});
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act="qdel"],[data-act="qsave"]');if(!el||el.disabled) return;
+  if(el.dataset.act==='qsave') saveQueue();
+  else{QUEUE=QUEUE.filter(q=>q.id!==el.dataset.v);renderQueue();}
+});
+
+/* ========== import ========== */
+const SAMPLE=`# Lecture 4: Action potentials
+Goal: Explain how an action potential travels along an axon.
+Goal: Describe the phases of an action potential.
+Resting potential: The membrane voltage of a neurone at rest, about -70 mV.
+Threshold: The depolarisation level that must be reached to trigger an action potential.
+Depolarisation: Sodium ions flow in and the membrane becomes less negative.
+Repolarisation: Potassium ions flow out and the membrane returns towards resting.
+Hyperpolarisation: The membrane briefly becomes more negative than resting.
+Sequence: Phases of an action potential: Resting potential > Depolarisation to threshold > Rapid depolarisation > Repolarisation > Hyperpolarisation`;
+let pendingName='';
+function parseLecture(text,source){
+  const lessons=[];let cur=null,ignored=0;
+  const mk=t=>{cur={id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:t,goals:[],cards:[],seqs:[]};lessons.push(cur);return cur;};
+  const ensure=()=>cur||mk(source||'Imported lecture');
+  for(const raw of String(text).split(/\r?\n/)){
+    const line=raw.trim().replace(/^[-*•]\s*/,'');if(!line) continue;
+    let m;
+    if((m=line.match(/^#{1,3}\s+(.+)$/))){mk(m[1].trim());continue;}
+    if((m=line.match(/^(?:sequence|order|pathway)\s*:\s*(?:([^:>]{2,80}):\s*)?(.+>.+)$/i))){
+      const steps=m[2].split('>').map(s=>s.trim()).filter(Boolean);
+      if(steps.length>=3){ensure().seqs.push({title:(m[1]||'Sequence '+(ensure().seqs.length+1)).trim(),steps:steps.slice(0,10)});continue;}
+    }
+    if((m=line.match(/^(?:learning\s+)?(?:goal|objective|outcome|lo)s?\s*:\s*(.+)$/i))){ensure().goals.push(m[1].trim());continue;}
+    if((m=line.match(/^([^:]{2,60}?)\s*:\s*(.{3,})$/))){ensure().cards.push({term:m[1].trim(),def:m[2].trim(),alt:[]});continue;}
+    ignored++;
+  }
+  return {lessons:lessons.filter(l=>l.goals.length||l.cards.length||l.seqs.length),ignored};
+}
+function doImport(){
+  const res=parseLecture($('#src').value,pendingName),fb=$('#ifb');
+  if(!res.lessons.length){fb.className='fb no';fb.textContent='Nothing recognised. Add a "# Title", "Goal:", "Term: description" or "Sequence:" line.';return;}
+  imported=[...imported,...res.lessons];store.set('imported',imported);pendingName='';_lc=null;
+  const groups=PREF.groups;if(groups&&!groups.includes('imported')){groups.push('imported');store.set('pref',PREF);}
+  const n=res.lessons.reduce((s,l)=>s+l.cards.length,0),q=res.lessons.reduce((s,l)=>s+l.seqs.length,0);
+  toast(`Imported ${res.lessons.length} lesson${res.lessons.length>1?'s':''}: ${n} terms, ${q} pathways`+(res.ignored?` (${res.ignored} lines skipped)`:''));
+  renderImport();
+}
+
+/* ========== actions ========== */
+function act(a,v,el){
+  switch(a){
+    case 'nav': if(R) endRound(true); setView(v); break;
+    case 'sound': PREF.sound=!PREF.sound;store.set('pref',PREF);renderTop();break;
+    case 'group':{
+      const g=activeGroups();g.has(v)?g.delete(v):g.add(v);
+      if(!g.size){toast('Keep at least one topic on');return;}
+      PREF.groups=[...g];store.set('pref',PREF);renderHub();break;}
+    case 'focusclear': FOCUS=null;renderHub();break;
+    case 'mode': startRound(v,v==='weak'?weakList():undefined);break;
+    case 'spotsys': spotSys=v;renderHub();break;
+    case 'sys': exSys=v;exPart=null;GL.hl={};showSystem(v);renderExplore();break;
+    case 'part': exploreSelect(v);break;
+    case 'labels': GL.labels=!GL.labels;renderExplore();break;
+    case 'prev': case 'next':{const ps=SYSTEMS[exSys].parts;let i=ps.findIndex(p=>p.id===exPart);
+      i=(i+(a==='next'?1:-1)+ps.length)%ps.length;exploreSelect(ps[i].id);break;}
+    case 'spotquiz': spotSys=exSys;startRound('spot');break;
+    case 'ltrain':{const [id,m]=v.split('|');const L=findLesson(id);
+      if(m==='spot'&&L&&L.sys){FOCUS=null;spotSys=L.sys;startRound('spot');break;}
+      FOCUS=id;startRound(m);break;}
+    case 'again': replay();break;
+    case 'endround': if(R) endRound(true);break;
+    case 'fixmissed': if(LAST&&LAST.missed.length) startRound('missed',LAST.missed);break;
+    case 'ans': answer(+v);break;
+    case 'typego': submitType(false);break;
+    case 'typeskip': submitType(true);break;
+    case 'seq': seqTap(+v);break;
+    case 'sample': $('#src').value=SAMPLE;break;
+    case 'parse': doImport();break;
+    case 'idel': imported=imported.filter(l=>l.id!==v);store.set('imported',imported);_lc=null;if(FOCUS===v) FOCUS=null;toast('Lecture deleted');renderImport();break;
+    case 'reset': confirmBox('Reset all scores, mastery and streaks in this browser? Imported lectures are kept.','Reset',()=>{
+      SRS={};BEST={};DAYS={};saveSRS();store.set('best',BEST);store.set('days',DAYS);toast('Progress reset');renderView();});break;
+  }
+}
+function replay(){
+  if(!LAST) return;
+  if(LAST.mode==='missed') startRound('missed',LAST.missed);
+  else if(LAST.mode==='weak') startRound('weak',weakList());
+  else startRound(LAST.mode);
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');
+  if(el&&!el.disabled) act(el.dataset.act,el.dataset.v,el);
+});
+document.addEventListener('keydown',e=>{
+  if(!$('#modal').hidden) return;
+  const tag=(e.target&&e.target.tagName)||'',inField=(tag==='INPUT'||tag==='TEXTAREA')&&e.target.id!=='ans';
+  if(inField) return;
+  if(VIEW==='round'&&R){
+    if(e.key==='Escape'){e.preventDefault();endRound(true);return;}
+    if(R.mode==='seq'){
+      if(/^[0-9]$/.test(e.key)){const j=e.key==='0'?9:+e.key-1;if(j<R.order.length){e.preventDefault();seqTap(R.order[j]);}}
+      return;
+    }
+    const q=R.q;if(!q) return;
+    if(q.kind==='type'){
+      if(e.key==='Enter'){e.preventDefault();submitType(false);}
+      else if(e.key==='Tab'){e.preventDefault();submitType(true);}
+      return;
+    }
+    if(q.kind==='two'){
+      if(e.key==='ArrowLeft'||e.key==='1'||e.key==='f'){e.preventDefault();answer(0);}
+      else if(e.key==='ArrowRight'||e.key==='2'||e.key==='j'){e.preventDefault();answer(1);}
+      return;
+    }
+    if(/^[1-4]$/.test(e.key)){e.preventDefault();answer(+e.key-1);}
+    return;
+  }
+  if(VIEW==='results'){
+    if(e.key==='Enter'){e.preventDefault();replay();}
+    else if(e.key==='m'||e.key==='M'){if(LAST&&LAST.missed.length) startRound('missed',LAST.missed);}
+    else if(e.key==='Escape') setView('train');
+  }
+});
+window.addEventListener('pagehide',flush);
+
+/* ========== start ========== */
+initGL();
+setView('train');
+</script>
+</body>
+</html>

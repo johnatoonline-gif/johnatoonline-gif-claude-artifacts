@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Timing Tapper</title>
+<style>
+  :root { --bg:#0c162c; --panel:#13233f; --line:#25395c; --text:#f2eee3; --muted:#9fb0c6; --gold:#f2c14e; --sage:#81b29a; --coral:#e07a5f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:1180px; margin:0 auto; padding:20px; display:grid; grid-template-columns: 1.35fr 1fr; gap:20px; }
+  @media (max-width: 860px){ .wrap{ grid-template-columns:1fr; } }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  video { width:100%; border-radius:8px; background:#000; display:block; }
+  .drop { border:2px dashed var(--line); border-radius:10px; padding:26px; text-align:center; color:var(--muted); }
+  .drop strong { color:var(--text); }
+  input[type=file]{ margin-top:10px; color:var(--muted); }
+  .next { margin-top:14px; display:flex; gap:12px; align-items:center; }
+  .next .lbl { flex:1; }
+  .next .say { font-size:20px; font-weight:600; }
+  .next .img { color:var(--muted); font-size:13px; }
+  button { font:inherit; border:0; border-radius:9px; padding:10px 14px; cursor:pointer; background:#2a3f63; color:var(--text); }
+  button:hover { background:#34507c; }
+  .mark { background:var(--gold); color:#1b1606; font-weight:700; padding:14px 22px; font-size:17px; }
+  .mark:hover { background:#f6cf6d; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .hint { color:var(--muted); font-size:13px; margin-top:10px; }
+  kbd { background:#0b1426; border:1px solid var(--line); border-radius:5px; padding:1px 6px; font-size:12px; }
+  ol { list-style:none; margin:0; padding:0; max-height:62vh; overflow:auto; }
+  li { display:grid; grid-template-columns: 26px 1fr auto; gap:8px; align-items:center; padding:7px 8px; border-radius:8px; border:1px solid transparent; }
+  li .n { color:var(--muted); font-size:12px; text-align:right; }
+  li .t { font-variant-numeric: tabular-nums; color:var(--muted); font-size:13px; }
+  li.done .t { color:var(--sage); }
+  li.cur { border-color:var(--gold); background:rgba(242,193,78,.08); }
+  li .q { font-size:14px; }
+  li .q small { display:block; color:var(--muted); font-size:12px; }
+  li:hover { background:rgba(255,255,255,.04); cursor:pointer; }
+  textarea { width:100%; height:120px; margin-top:10px; background:#0b1426; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px; font:12px ui-monospace,Menlo,Consolas,monospace; }
+  .ok { color:var(--sage); font-size:13px; margin-left:8px; }
+  .prog { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>Image timing tapper</h1>
+    <p class="sub">Play your video and tap <strong>Mark</strong> (or press <kbd>Space</kbd>) the moment you start saying each line. I'll put each image up at exactly those times.</p>
+    <div class="card">
+      <div id="drop" class="drop">
+        <strong>Choose your video file</strong><br>
+        Use Prophecy_Words_of_Knowledge_video.mp4 (the last one I sent).<br>
+        It stays on your device and isn't uploaded anywhere.<br>
+        <input id="file" type="file" accept="video/*">
+      </div>
+      <video id="vid" controls hidden></video>
+      <div class="next">
+        <div class="lbl">
+          <div class="img" id="nextImg">Next image</div>
+          <div class="say" id="nextSay">—</div>
+        </div>
+        <button class="mark" id="markBtn">Mark</button>
+      </div>
+      <div class="row">
+        <button id="undo">Undo last <kbd>⌫</kbd></button>
+        <button id="back">Back 5 s <kbd>←</kbd></button>
+        <button id="slow">Speed: 1×</button>
+        <button id="skip">Skip this one</button>
+        <span class="prog" id="prog"></span>
+      </div>
+      <p class="hint">Tip: tap as you begin the line, e.g. as you say “In Acts…”. Missed one? Click it in the list to make it next, then go back a few seconds and tap again. Lines you don't say can be skipped.</p>
+    </div>
+  </div>
+  <div class="card">
+    <ol id="list"></ol>
+    <div class="row" style="margin-top:12px">
+      <button id="copy">Copy times</button><span class="ok" id="copied"></span>
+    </div>
+    <textarea id="out" readonly placeholder="Your times appear here. Copy them and paste them back to me in the chat."></textarea>
+  </div>
+</div>
+<script>
+const CUES = [
+ ["globe","“Imagine your team has just landed…”","A new country (globe)"],
+ ["gifts12","“In 1 Corinthians 12, Paul writes…”","1 Cor 12:4-7 gifts"],
+ ["body12","“In 1 Corinthians 12:12 to 27…”","1 Cor 12:12-27 body"],
+ ["love14","“…Paul tells us in 1 Corinthians 14:1…”","1 Cor 14:1 love"],
+ ["pillars143","“Paul tells us the purpose in 1 Corinthians 14:3…”","1 Cor 14:3 pillars"],
+ ["antioch","“In Acts 13:1 to 3…”","Acts 13 Antioch boat"],
+ ["knowledge128","“First Corinthians 12:8 lists it…”","1 Cor 12:8 eye"],
+ ["well","“The clearest example is Jesus and the Samaritan woman…”","John 4 well"],
+ ["heart1424","“And in 1 Corinthians 14:24 and 25…”","1 Cor 14:24-25 heart"],
+ ["part139","“Paul says in 1 Corinthians 13:9…”","1 Cor 13:9 in part"],
+ ["step1","“Step 1: Prepare your heart”","Step 1 banner"],
+ ["step2","“Step 2: Listen”","Step 2 banner"],
+ ["step3","“Step 3: Test it”","Step 3 banner"],
+ ["test1thess","“First Thessalonians 5:20 and 21…”","1 Thess 5 test"],
+ ["step4","“Step 4: Share with humility…”","Step 4 banner"],
+ ["allthings","“Paul became all things to all people…”","1 Cor 9:22"],
+ ["step5","“Step 5: Follow up and pray”","Step 5 banner"],
+ ["do1","“Do build relationship first”","DO list item 1"],
+ ["do2","“Do aim to strengthen…”","DO list item 2"],
+ ["do3","“Do ask permission…”","DO list item 3"],
+ ["do4","“Do test every word…”","DO list item 4"],
+ ["do5","“Do learn the local culture…”","DO list item 5"],
+ ["dont1","“Don't use a word to control…”","DON'T list item 1"],
+ ["dont2","“Don't predict major life decisions…”","DON'T list item 2"],
+ ["dont3","“Don't say ‘God told me’…”","DON'T list item 3"],
+ ["dont4","“Don't force your own cultural style…”","DON'T list item 4"],
+ ["dont5","“And don't go it alone…”","DON'T list item 5"],
+ ["advisers","“…in Proverbs 11:14…”","Proverbs 11:14 advisers"],
+ ["love14b","“Pursue love, and desire spiritual gifts…”","1 Cor 14:1 love (again)"],
+ ["acts217","“In Acts 2:17, Peter says…”","Acts 2:17 flames"],
+];
+const KEY = "cueTapper.v1";
+let marks = {};          // id -> seconds or "skip"
+let cur = 0;
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.marks) { marks = s.marks; cur = s.cur || 0; } } catch(e) {}
+const $ = id => document.getElementById(id);
+const vid = $("vid");
+function fmt(t){ if (t==="skip") return "skipped"; if (t==null) return "—"; const m=Math.floor(t/60), s=(t%60).toFixed(1).padStart(4,"0"); return m+":"+s; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({marks,cur})); } catch(e) {} }
+function firstOpen(from){ for (let i=from;i<CUES.length;i++) if (marks[CUES[i][0]]==null) return i; for (let i=0;i<from;i++) if (marks[CUES[i][0]]==null) return i; return CUES.length; }
+function render(){
+  const ol=$("list"); ol.innerHTML="";
+  CUES.forEach((c,i)=>{
+    const li=document.createElement("li");
+    const v=marks[c[0]];
+    li.className=(v!=null?"done ":"")+(i===cur?"cur":"");
+    li.innerHTML=`<span class="n">${i+1}</span><span class="q">${c[1]}<small>${c[2]}</small></span><span class="t">${fmt(v)}</span>`;
+    li.onclick=()=>{ cur=i; save(); render(); };
+    ol.appendChild(li);
+    if (i===cur) setTimeout(()=>li.scrollIntoView({block:"nearest"}),0);
+  });
+  const c=CUES[cur];
+  $("nextSay").textContent = c ? c[1] : "All done: copy your times";
+  $("nextImg").textContent = c ? "Next: "+c[2] : "";
+  const n=CUES.filter(c=>marks[c[0]]!=null).length;
+  $("prog").textContent = `${n} / ${CUES.length} marked`;
+  $("out").value = CUES.map(c=>`${c[0]} = ${marks[c[0]]==null?"":(marks[c[0]]==="skip"?"skip":marks[c[0]].toFixed(2))}`).join("\n");
+}
+let history=[];
+function mark(){
+  if (cur>=CUES.length || vid.hidden) return;
+  const id=CUES[cur][0];
+  history.push([id, marks[id], cur]);
+  marks[id]=vid.currentTime;
+  cur=firstOpen(cur+1); save(); render();
+}
+function undo(){
+  const h=history.pop(); if(!h) return;
+  if (h[1]==null) delete marks[h[0]]; else marks[h[0]]=h[1];
+  cur=h[2]; save(); render();
+}
+$("markBtn").onclick=mark;
+$("undo").onclick=undo;
+$("skip").onclick=()=>{ if(cur>=CUES.length) return; const id=CUES[cur][0]; history.push([id,marks[id],cur]); marks[id]="skip"; cur=firstOpen(cur+1); save(); render(); };
+$("back").onclick=()=>{ vid.currentTime=Math.max(0,vid.currentTime-5); };
+const speeds=[1,0.75,1.25]; let si=0;
+$("slow").onclick=()=>{ si=(si+1)%speeds.length; vid.playbackRate=speeds[si]; $("slow").textContent="Speed: "+speeds[si]+"×"; };
+document.addEventListener("keydown",e=>{
+  if (e.target.tagName==="TEXTAREA") return;
+  if (e.code==="Space"){ e.preventDefault(); mark(); }
+  else if (e.code==="Backspace"){ e.preventDefault(); undo(); }
+  else if (e.code==="ArrowLeft"){ e.preventDefault(); vid.currentTime=Math.max(0,vid.currentTime-5); }
+}, true);
+$("file").onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  vid.src=URL.createObjectURL(f); vid.hidden=false; $("drop").hidden=true;
+  vid.play().catch(()=>{});
+};
+$("copy").onclick=async()=>{
+  const txt=$("out").value;
+  try { await navigator.clipboard.writeText(txt); $("copied").textContent="Copied. Paste it into the chat."; }
+  catch(e){ $("out").select(); $("copied").textContent="Select-all is on; press Ctrl/Cmd+C."; }
+};
+cur = Math.min(cur, CUES.length);
+render();
+</script>
+</body>
+</html>

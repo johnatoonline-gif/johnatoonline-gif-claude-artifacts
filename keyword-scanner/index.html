@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyword Scanner</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a practical finding tool, calm and quick
+IDEA: a highlighter pen sweeping through your documents
+PICTURE: the scanner itself: keyword chips, drop tray, and highlighted hit ledger
+COLOUR and TYPE: stone ground, black ink, brick accent, highlighter marks; Schibsted Grotesk
+LAYOUT: controls left, results ledger right; stacks title, controls, results on phones
+*/
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--field:light-dark(#f3f1ed,#1a1815);--ink:light-dark(#151311,#efeae3);--mute:light-dark(#5f5951,#a8a096);--line:light-dark(#d6d1c9,#3a352f);--brick:light-dark(#c8371e,#f0694c);--onbrick:light-dark(#fff,#1a0f0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip}
+.top{padding:clamp(24px,4vw,48px) max(5vw,16px) 4px;max-width:1320px;margin:auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h1 span{background:linear-gradient(transparent 55%,#ffe14d 55%,#ffe14d 92%,transparent 92%);color:inherit}
+.lede{margin:0;color:var(--mute);max-width:62ch}
+.wrap{display:grid;gap:20px;padding:20px max(5vw,16px) 56px;max-width:1320px;margin:auto;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start}.ctrl{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding-bottom:4px}}
+.ctrl{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+h2{font-size:17px;margin:0 0 10px;font-weight:700}
+h3{font-size:15px;margin:16px 0 6px;font-weight:700}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.kbox{display:flex;flex-wrap:wrap;gap:6px;padding:7px;border:2px solid var(--ink);border-radius:10px;background:var(--field);cursor:text}
+.kbox:focus-within{outline:3px solid color-mix(in srgb,var(--brick) 50%,transparent);outline-offset:2px}
+#chips{display:contents}
+.chip{display:inline-flex;align-items:center;gap:2px;padding:2px 2px 2px 11px;border-radius:999px;color:#151311;font-weight:600;font-size:15px;max-width:100%;overflow-wrap:anywhere}
+.chip button{border:0;background:transparent;width:32px;height:32px;border-radius:50%;font-size:20px;line-height:1;color:inherit;cursor:pointer;flex:none}
+.chip button:hover{background:rgba(0,0,0,.1)}
+.kin{display:flex;flex:1 1 150px;gap:6px}
+#kin{flex:1;border:0;background:transparent;font:inherit;font-size:16px;padding:6px;color:var(--ink);outline:none;min-height:36px}
+.k0{--hc:#ffe14d}.k1{--hc:#ff9fcf}.k2{--hc:#a8eb91}.k3{--hc:#97d6ff}.k4{--hc:#ffbd6b}.k5{--hc:#d2b8ff}
+.chip,.dot,.fill{background:var(--hc)}
+mark{background:linear-gradient(var(--hc),var(--hc)) 0 0/100% 100% no-repeat;color:#151311;border-radius:3px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--brick);border-color:var(--brick);color:var(--onbrick)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:15px}
+.btn.wide{width:100%;margin-top:14px}
+.btn:disabled{opacity:.45;cursor:default}
+:is(.btn,button,input,select,summary):focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;margin-top:14px}
+.seg button{min-height:44px;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.opts{display:grid;gap:2px;margin-top:10px}
+.tog{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--brick);flex:none;margin:0}
+.err{color:var(--brick);font-weight:600;font-size:14px;margin:8px 0 0}
+.sets .row+.row{margin-top:8px}
+.set{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding-left:2px}
+.set .x{border:0;background:none;color:var(--mute);width:36px;height:36px;font-size:18px;cursor:pointer}
+.set .btn{border:0}
+input.txt,.fld input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);flex:1 1 140px}
+.fld{display:grid;gap:4px;font-size:14px;font-weight:600;margin-top:10px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px 12px;text-align:center;transition:background .2s,border-color .2s}
+.drop .row{justify-content:center}
+.drop.over{background:color-mix(in srgb,#ffe14d 40%,transparent);border-color:var(--ink)}
+.src{margin:12px 0 0;font-size:15px}
+.src b{font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center;margin-top:8px}
+.prog{display:none;gap:8px;margin-top:14px}.prog.on{display:grid}
+.ptrack{height:10px;background:var(--field);border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.pfill{height:100%;background:var(--brick);width:0;transition:width .2s}
+.ptext{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.res{min-height:420px}
+.empty{display:grid;place-items:center;text-align:center;min-height:360px;padding:20px}
+.empty .bigm{font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.1;margin:0 0 8px}
+.empty p{color:var(--mute);margin:0 auto;max-width:44ch}
+.sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.big{font-size:clamp(44px,7vw,68px);font-weight:800;line-height:1;color:var(--brick);font-variant-numeric:tabular-nums}
+.sumt{font-size:17px}
+.sumt small{display:block;color:var(--mute);font-size:14px}
+.bars{display:grid;gap:4px;margin:16px 0 6px}
+.bar{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto;gap:10px;align-items:center;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:6px 8px;border-radius:8px;cursor:pointer;min-height:44px}
+.bar:hover{background:var(--field)}
+.bar[aria-pressed=true]{background:var(--field);box-shadow:inset 0 0 0 2px var(--ink)}
+.bar .kw{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:16px;background:var(--field);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.fill{height:100%;transition:width .5s ease-out}
+.bar .n{font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin:14px 0 4px}
+.tools select{font:inherit;font-size:16px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);padding:0 8px}
+@media(max-width:600px){.tools{grid-template-columns:1fr 1fr}.tools input{grid-column:1/-1}.bar{grid-template-columns:minmax(0,6em) minmax(0,1fr) auto}}
+#copyBox{width:100%;height:160px;font:14px/1.4 ui-monospace,monospace;border-radius:10px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);padding:10px;margin-top:6px}
+.file{border-top:1px solid var(--line)}
+.fhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;width:100%;padding:12px 6px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:8px}
+.fhead:hover{background:var(--field)}
+.fname{display:block;font-weight:700;overflow-wrap:anywhere}
+.fpath{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.hits{font-weight:800;font-size:22px;text-align:right;font-variant-numeric:tabular-nums;line-height:1.2}
+.hits small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
+.dots{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+.dot{font-size:13px;padding:1px 9px;border-radius:999px;color:#151311;font-weight:600;overflow-wrap:anywhere}
+.snips{display:grid;gap:8px;padding:0 6px 16px}
+.snip{background:var(--field);border-radius:8px;padding:10px 12px;font-size:15px;overflow-wrap:anywhere;border-left:4px solid var(--line)}
+.loc{display:block;font-size:13px;color:var(--mute);font-weight:700;margin-bottom:2px}
+.snips mark{animation:sweep .45s ease-out both}
+@keyframes sweep{from{background-size:0 100%}to{background-size:100% 100%}}
+@media(prefers-reduced-motion:reduce){.snips mark{animation:none}.fill,.pfill{transition:none}}
+.none{color:var(--mute);padding:20px 6px}
+#skList{font-size:14px;color:var(--mute);padding-left:20px;max-height:260px;overflow:auto}
+.note{font-size:13px;color:var(--mute);margin:18px 0 0}
+.pc{background:color-mix(in srgb,#ffe14d 30%,var(--panel));border:1.5px solid var(--ink);border-radius:12px;padding:14px;margin-bottom:16px}
+.pc .btn.wide{margin-top:10px}
+.pcT{font-weight:800;font-size:18px;margin:0 0 4px}
+.tog input[type=radio]{border-radius:50%}
+.or{font-weight:700;font-size:15px;margin:0 0 8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Keyword <span>Scanner</span></h1>
+  <p class="lede">Pick a folder or some files, type the words you're hunting for, and every hit lights up with exactly where it is. Your files are read inside this page and never uploaded anywhere.</p>
+</header>
+<main class="wrap">
+  <section class="ctrl" aria-label="Scanner settings">
+    <div class="card">
+      <h2><label for="kin">Keywords</label></h2>
+      <div class="kbox" id="kbox"><span id="chips"></span><span class="kin"><input id="kin" placeholder="Type a word or phrase" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button class="btn sm" id="kAdd" type="button">Add</button></span></div>
+      <p class="hint">Press Enter or use commas between keywords. Phrases with spaces work.</p>
+      <div class="seg" role="group" aria-label="Match mode"><button id="mAny" type="button" aria-pressed="true">Any keyword</button><button id="mAll" type="button" aria-pressed="false">All keywords</button></div>
+      <div class="opts">
+        <label class="tog"><input type="checkbox" id="oCase"> Case sensitive</label>
+        <label class="tog"><input type="checkbox" id="oWhole"> Whole words only</label>
+        <label class="tog"><input type="checkbox" id="oRegex"> Regular expressions</label>
+        <label class="tog"><input type="checkbox" id="oNames" checked> Also match file names</label>
+      </div>
+      <p class="err" id="reErr" hidden></p>
+      <div class="sets">
+        <h3>Saved keyword sets</h3>
+        <div class="row" id="sets"></div>
+        <div class="row"><input class="txt" id="setName" placeholder="Name this set" aria-label="Name for keyword set"><button class="btn" id="saveSet" type="button">Save set</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Where to look</h2>
+      <div class="pc" id="pc" hidden>
+        <p class="pcT">Scan this computer</p>
+        <div class="opts" role="radiogroup" aria-label="How much to scan">
+          <label class="tog"><input type="radio" name="root" value="home" checked> My user folder: documents, desktop, downloads and more</label>
+          <label class="tog"><input type="radio" name="root" value="drive"> The whole drive (slower)</label>
+          <label class="tog"><input type="checkbox" id="oHidden"> Include hidden folders</label>
+        </div>
+        <button class="btn pri wide" id="bPc" type="button">Scan this computer</button>
+        <p class="hint" id="pcMsg"></p>
+      </div>
+      <div class="pc" id="inst" hidden>
+        <p class="pcT">Scan everything automatically</p>
+        <p class="hint" id="instMsg" style="margin:0">Install this as an app on your computer and it can search all your files without you picking any.</p>
+        <button class="btn pri wide" id="bInst" type="button" hidden>Install as app</button>
+      </div>
+      <p class="hint" id="devNote" hidden style="margin:0 0 12px"></p>
+      <p class="or" id="orLine">Or pick files yourself</p>
+      <div class="drop" id="drop">
+        <div class="row"><button class="btn pri" id="bFolder" type="button">Pick a folder</button><button class="btn" id="bFiles" type="button">Pick files</button></div>
+        <p class="hint" id="dropHint">or drop files and folders here</p>
+      </div>
+      <p class="src" id="src"></p>
+      <h3>Read inside</h3>
+      <div class="opts">
+        <label class="tog"><input type="checkbox" id="tText" checked> Text, notes, code, CSV, web pages</label>
+        <label class="tog"><input type="checkbox" id="tDocs" checked> Word, PowerPoint, Excel, OpenDocument</label>
+        <label class="tog"><input type="checkbox" id="tPdf" checked> PDFs</label>
+      </div>
+      <p class="hint">Photos, videos and other files are matched by name only.</p>
+      <details><summary>More settings</summary>
+        <label class="fld">Largest file to read (MB)<input type="number" id="oMax" min="1" max="400" value="25" inputmode="numeric"></label>
+        <label class="fld">Skip folders named (comma separated)<input id="oSkip" autocapitalize="off"></label>
+      </details>
+      <div class="row" style="margin-top:14px"><button class="btn pri" id="bScan" type="button" style="flex:1">Scan</button><button class="btn" id="bClear" type="button">Clear files</button></div>
+      <div class="prog" id="prog" role="status"><div class="ptrack"><div class="pfill" id="pfill"></div></div><div class="ptext" id="ptext"></div><button class="btn sm" id="bCancel" type="button">Stop scanning</button></div>
+    </div>
+  </section>
+
+  <section class="card res" aria-label="Results">
+    <div class="empty" id="empty" hidden></div>
+    <div id="out" hidden>
+      <div class="sum"><span class="big" id="nFiles">0</span><span class="sumt" id="sumText"></span></div>
+      <div class="bars" id="bars"></div>
+      <div class="tools">
+        <input class="txt" id="q" type="search" placeholder="Filter by file or folder name" aria-label="Filter results">
+        <select id="sort" aria-label="Sort results"><option value="hits">Most hits</option><option value="name">Name</option><option value="path">Folder</option><option value="new">Newest</option></select>
+        <button class="btn" id="bCopy" type="button">Copy results</button>
+      </div>
+      <p class="hint" id="copyMsg" role="status"></p>
+      <textarea id="copyBox" hidden readonly aria-label="Results text to copy"></textarea>
+      <div id="list"></div>
+      <button class="btn wide" id="bMore" type="button" hidden>Show more</button>
+    </div>
+    <details id="skipped" hidden><summary id="skSum"></summary><ul id="skList"></ul></details>
+    <p class="note">Tap a keyword bar to show only files containing it. Tap a file to see each hit in context.</p>
+  </section>
+</main>
+<input type="file" id="fFiles" multiple hidden>
+<input type="file" id="fFolder" webkitdirectory multiple hidden>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('kwscan:'+k); return v ? JSON.parse(v) : d }catch(e){ return d } },
+  set(k, v){ try{ localStorage.setItem('kwscan:'+k, JSON.stringify(v)) }catch(e){} }
+};
+const TEXT_EXT = new Set('txt md markdown csv tsv json jsonl xml html htm xhtml css scss js mjs ts jsx tsx py ipynb java c cpp cc h hpp cs rb go rs php sh zsh bash bat cmd ps1 yml yaml toml ini cfg conf env log sql tex bib srt vtt sub rtf eml ics vcf swift kt dart lua r m pl vue svelte svg gitignore properties'.split(' '));
+const DOC_EXT = new Set(['docx','docm','pptx','xlsx','xlsm','odt','odp','ods']);
+const NAME_EXT = new Set('jpg jpeg png gif heic heif webp bmp tiff tif raw cr2 nef mp4 mov m4v avi mkv webm mp3 m4a wav aac flac ogg zip rar 7z gz tar dmg iso exe msi app apk ipa doc xls ppt pages numbers key psd ai sketch fig woff woff2 ttf otf db sqlite'.split(' '));
+const KIND_LABEL = {text:'Text', maybe:'Text', docs:'Document', pdf:'PDF', name:'Name only'};
+const DEFAULT_SKIP = 'node_modules, .git, Library, AppData, $RECYCLE.BIN, .Trash, __pycache__, .cache, .venv';
+const MAXS = 40, HITCAP = 20000;
+
+const state = store.get('state', null) || {
+  keywords: ['budget', 'Friday'],
+  opts: {mode:'any', caseS:false, whole:false, regex:false, names:true, text:true, docs:true, pdf:true, maxMB:25, skip:DEFAULT_SKIP}
+};
+let sets = store.get('sets', []);
+let files = [], cache = new Map(), ignored = 0, samples = true;
+let results = null, good = [], focusKw = null, limit = 100;
+const openSet = new Set(), allSet = new Set();
+let scanning = false, cancel = false;
+const save = () => store.set('state', state);
+
+/* ---------- keywords ---------- */
+function addKw(raw){
+  const parts = String(raw).split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+  let added = false;
+  for(const p of parts) if(!state.keywords.some(k => k.toLowerCase() === p.toLowerCase())){ state.keywords.push(p); added = true }
+  if(added){ save(); renderChips(); queueSearch() }
+}
+function renderChips(){
+  $('#chips').innerHTML = state.keywords.map((k,i) => `<span class="chip k${i%6}">${esc(k)}<button type="button" data-rm="${i}" aria-label="Remove ${esc(k)}">×</button></span>`).join('');
+}
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-rm]'); if(!b) return;
+  state.keywords.splice(+b.dataset.rm, 1); focusKw = null; save(); renderChips(); queueSearch(); $('#kin').focus();
+});
+const kin = $('#kin');
+kin.addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ e.preventDefault(); addKw(kin.value); kin.value = '' }
+  else if(e.key === 'Backspace' && !kin.value && state.keywords.length){ state.keywords.pop(); focusKw = null; save(); renderChips(); queueSearch() }
+});
+kin.addEventListener('input', () => { if(/[,\n]/.test(kin.value)){ const v = kin.value, last = v.split(/[,\n]/).pop(); addKw(v.slice(0, v.length - last.length)); kin.value = last } });
+kin.addEventListener('paste', e => { const t = (e.clipboardData||{}).getData ? e.clipboardData.getData('text') : ''; if(/[,\n]/.test(t)){ e.preventDefault(); addKw(t) } });
+$('#kAdd').addEventListener('click', () => { addKw(kin.value); kin.value = ''; kin.focus() });
+$('#kbox').addEventListener('click', e => { if(e.target.id === 'kbox') kin.focus() });
+
+/* ---------- options ---------- */
+const setMode = m => { state.opts.mode = m; $('#mAny').setAttribute('aria-pressed', m === 'any'); $('#mAll').setAttribute('aria-pressed', m === 'all'); save(); queueSearch() };
+$('#mAny').addEventListener('click', () => setMode('any'));
+$('#mAll').addEventListener('click', () => setMode('all'));
+const checks = {oCase:'caseS', oWhole:'whole', oRegex:'regex', oNames:'names', tText:'text', tDocs:'docs', tPdf:'pdf'};
+for(const [id, key] of Object.entries(checks)){
+  const el = $('#'+id); el.checked = !!state.opts[key];
+  el.addEventListener('change', () => { state.opts[key] = el.checked; save(); if(id[0] === 't' && el.checked) scan(); else { updateSrc(); queueSearch() } });
+}
+$('#oMax').value = state.opts.maxMB;
+$('#oMax').addEventListener('change', () => {
+  const v = Math.min(400, Math.max(1, Math.round(+$('#oMax').value || 25))); $('#oMax').value = v; state.opts.maxMB = v; save();
+  for(const [id, c] of cache) if(c.status === 'skip') cache.delete(id);
+  scan();
+});
+$('#oSkip').value = state.opts.skip;
+$('#oSkip').addEventListener('change', () => { state.opts.skip = $('#oSkip').value; save(); updateSrc() });
+
+/* ---------- saved sets ---------- */
+function renderSets(){
+  $('#sets').innerHTML = sets.length ? sets.map((s,i) => `<span class="set"><button class="btn sm" type="button" data-load="${i}" title="${esc(s.kws.join(', '))}">${esc(s.name)}</button><button class="x" type="button" data-del="${i}" aria-label="Delete set ${esc(s.name)}">×</button></span>`).join('') : '<span class="hint" style="margin:0">None yet. Save the keywords you search for often.</span>';
+}
+$('#sets').addEventListener('click', e => {
+  const l = e.target.closest('[data-load]'), d = e.target.closest('[data-del]');
+  if(l){ state.keywords = sets[+l.dataset.load].kws.slice(); focusKw = null; save(); renderChips(); queueSearch() }
+  if(d){ sets.splice(+d.dataset.del, 1); store.set('sets', sets); renderSets() }
+});
+$('#saveSet').addEventListener('click', () => {
+  if(kin.value.trim()){ addKw(kin.value); kin.value = '' }
+  if(!state.keywords.length) return;
+  const name = $('#setName').value.trim() || state.keywords.slice(0,3).join(', ');
+  const i = sets.findIndex(s => s.name === name);
+  if(i >= 0) sets[i].kws = state.keywords.slice(); else sets.push({name, kws: state.keywords.slice()});
+  store.set('sets', sets); $('#setName').value = ''; renderSets();
+});
+
+/* ---------- adding files ---------- */
+const extOf = n => { const m = /\.([^./]+)$/.exec(n); return m ? m[1].toLowerCase() : '' };
+function kindOf(name){
+  const e = extOf(name);
+  if(e === 'pdf') return 'pdf';
+  if(DOC_EXT.has(e)) return 'docs';
+  if(TEXT_EXT.has(e)) return 'text';
+  if(NAME_EXT.has(e)) return 'name';
+  return 'maybe';
+}
+const skipSet = () => new Set(state.opts.skip.split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+function addFiles(list){
+  if(samples){ files = []; cache.clear(); openSet.clear(); samples = false; ignored = 0 }
+  const skip = skipSet(), have = new Set(files.map(f => f.id));
+  for(const {file, path} of list){
+    const p = (path || file.name).replace(/^\/+/, '');
+    const segs = p.split('/'); const name = segs[segs.length-1];
+    if(name === '.DS_Store' || name === 'desktop.ini' || name.startsWith('~$')) continue;
+    if(segs.slice(0, -1).some(s => skip.has(s.toLowerCase()))){ ignored++; continue }
+    const id = p + '|' + file.size + '|' + file.lastModified;
+    if(have.has(id)) continue; have.add(id);
+    files.push({id, file, path:p, name, ext:extOf(name), kind:kindOf(name)});
+  }
+  updateSrc(); scan();
+}
+$('#bFiles').addEventListener('click', () => $('#fFiles').click());
+$('#bFolder').addEventListener('click', () => $('#fFolder').click());
+for(const id of ['#fFiles', '#fFolder']){
+  $(id).addEventListener('change', e => {
+    addFiles([...e.target.files].map(f => ({file:f, path:f.webkitRelativePath || f.name})));
+    e.target.value = '';
+  });
+}
+if(matchMedia('(pointer:coarse)').matches) $('#dropHint').textContent = 'On a phone, Pick files opens your Files app. Folder picking works best on a computer.';
+const drop = $('#drop');
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over') }));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('over')));
+drop.addEventListener('drop', async e => {
+  e.preventDefault();
+  const items = [...(e.dataTransfer.items || [])];
+  const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if(!entries.length){ addFiles([...e.dataTransfer.files].map(f => ({file:f, path:f.name}))); return }
+  const out = [];
+  const walk = async ent => {
+    if(ent.isFile){ const f = await new Promise((res, rej) => ent.file(res, rej)).catch(() => null); if(f) out.push({file:f, path:ent.fullPath}) }
+    else if(ent.isDirectory){
+      if(skipSet().has(ent.name.toLowerCase())){ ignored++; return }
+      const r = ent.createReader(); let batch;
+      do { batch = await new Promise(res => r.readEntries(res, () => res([]))); for(const c of batch) await walk(c) } while(batch.length);
+    }
+  };
+  $('#ptext').textContent = 'Collecting files…'; $('#prog').classList.add('on');
+  for(const en of entries) await walk(en);
+  $('#prog').classList.remove('on');
+  addFiles(out);
+});
+$('#bClear').addEventListener('click', () => { if(scanning) cancel = true; files = []; cache.clear(); openSet.clear(); ignored = 0; samples = false; updateSrc(); runSearch() });
+
+/* ---------- reading files ---------- */
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Reader could not load')); document.head.appendChild(s) });
+let zipP = null, pdfP = null;
+const PDFV = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function getZip(){ return zipP || (zipP = loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js').then(() => window.JSZip).catch(e => { zipP = null; throw e })) }
+function getPdf(){
+  return pdfP || (pdfP = loadScript(PDFV + 'pdf.min.js').then(() => loadScript(PDFV + 'pdf.worker.min.js')).then(() => {
+    const L = window.pdfjsLib; L.GlobalWorkerOptions.workerSrc = PDFV + 'pdf.worker.min.js'; return L;
+  }).catch(e => { pdfP = null; throw e }));
+}
+const ENT = {lt:'<', gt:'>', amp:'&', quot:'"', apos:"'", nbsp:' '};
+const decode = s => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, c) => c[0] === '#' ? String.fromCodePoint(c[1] === 'x' || c[1] === 'X' ? parseInt(c.slice(2), 16) : +c.slice(1)) : (ENT[c.toLowerCase()] ?? m));
+const stripTags = s => decode(s.replace(/<[^>]+>/g, ''));
+const paras = (xml, end) => xml.split(end).map(p => stripTags(p.replace(/<w:tab\/>|<text:tab\/>/g, '\t').replace(/<w:br\/>|<a:br\/>|<text:line-break\/>/g, ' '))).filter(s => s.trim());
+const num = n => +(/(\d+)\.xml$/.exec(n) || [0, 0])[1];
+const stripHtml = t => decode(t.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|h\d|tr)>/gi, '\n').replace(/<[^>]+>/g, ' '));
+const stripRtf = t => t.replace(/\\par[d]?/g, '\n').replace(/\{\\\*[^{}]*\}/g, '').replace(/\\'([0-9a-f]{2})/gi, (m, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\[a-z]+-?\d* ?/gi, '').replace(/[{}]/g, '');
+
+let desk = null, deskFs = null, rootLabel = '';
+const bytesOf = async f => f.abs ? await deskFs.readFile(f.abs) : new Uint8Array(await f.file.arrayBuffer());
+const textOf = async f => f.abs ? await deskFs.readFile(f.abs, 'utf8') : await f.file.text();
+async function readDocs(f){
+  const Z = await getZip(); const z = await Z.loadAsync(await bytesOf(f)); const units = [];
+  const get = n => z.file(n) ? z.file(n).async('string') : Promise.resolve('');
+  const e = f.ext;
+  if(e === 'docx' || e === 'docm'){
+    const names = Object.keys(z.files).filter(n => /^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/.test(n)).sort((a,b) => (a === 'word/document.xml' ? -1 : b === 'word/document.xml' ? 1 : a.localeCompare(b)));
+    for(const n of names){
+      const ps = paras(await get(n), '</w:p>'); const tag = n === 'word/document.xml' ? 'Paragraph ' : (n.match(/word\/([a-z]+)/)[1].replace(/^./, c => c.toUpperCase()) + ' ');
+      ps.forEach((t, i) => units.push({loc: tag + (i+1), text:t}));
+    }
+  } else if(e === 'pptx'){
+    const slides = Object.keys(z.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b) => num(a) - num(b));
+    for(const n of slides) units.push({loc:'Slide ' + num(n), text: paras(await get(n), '</a:p>').join('\n')});
+    const notes = Object.keys(z.files).filter(n => /^ppt\/notesSlides\/notesSlide\d+\.xml$/.test(n)).sort((a,b) => num(a) - num(b));
+    for(const n of notes){ const t = paras(await get(n), '</a:p>').join('\n'); if(t.trim()) units.push({loc:'Notes ' + num(n), text:t}) }
+  } else if(e === 'xlsx' || e === 'xlsm'){
+    const ss = []; const sx = await get('xl/sharedStrings.xml');
+    for(const m of sx.matchAll(/<si>([\s\S]*?)<\/si>/g)) ss.push(stripTags(m[1].replace(/<rPh[\s\S]*?<\/rPh>/g, '')));
+    const names = [...(await get('xl/workbook.xml')).matchAll(/<sheet\b[^>]*\bname="([^"]*)"/g)].map(m => decode(m[1]));
+    const sheets = Object.keys(z.files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a,b) => num(a) - num(b));
+    for(const [si, n] of sheets.entries()){
+      const xml = await get(n), sname = names[si] || 'Sheet' + num(n);
+      for(const m of xml.matchAll(/<c ([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){
+        const at = m[1], inner = m[2] || '';
+        const ref = (/\br="([A-Z]+\d+)"/.exec(at) || [])[1] || '';
+        const t = (/\bt="(\w+)"/.exec(at) || [])[1];
+        const v = (/<v>([\s\S]*?)<\/v>/.exec(inner) || [])[1];
+        let val = '';
+        if(t === 's') val = ss[+v] || ''; else if(t === 'inlineStr') val = stripTags(inner); else if(v != null) val = decode(v);
+        if(val) units.push({loc: sname + ' ' + ref, text: val});
+      }
+    }
+  } else {
+    const xml = (await get('content.xml')).replace(/<\/text:h>/g, '</text:p>');
+    paras(xml, '</text:p>').forEach((t, i) => units.push({loc:'Paragraph ' + (i+1), text:t}));
+  }
+  return {status:'ok', units};
+}
+async function readPdf(f){
+  const L = await getPdf();
+  const doc = await L.getDocument({data: await bytesOf(f), isEvalSupported:false, disableFontFace:true}).promise;
+  const units = [];
+  for(let p = 1; p <= doc.numPages; p++){
+    if(cancel) break;
+    const pg = await doc.getPage(p); const tc = await pg.getTextContent();
+    units.push({loc:'Page ' + p, text: tc.items.map(it => (it.str || '') + (it.hasEOL ? '\n' : ' ')).join('')});
+    if(p % 5 === 0) setProgressText(f.path + ' · page ' + p + ' of ' + doc.numPages);
+  }
+  doc.destroy();
+  return units.some(u => u.text.trim()) ? {status:'ok', units} : {status:'ok', units, note:'No text inside (probably a scanned image)'};
+}
+function isTextBytes(b){
+  let bad = 0; for(const x of b){ if(x === 0) return false; if(x < 9 || (x > 13 && x < 32)) bad++ }
+  return bad <= b.length * 0.03;
+}
+async function extract(f){
+  if(f.abs){ try { const st = await deskFs.stat(f.abs); f.file.size = st.size; f.file.lastModified = st.mtimeMs } catch(e){ return {status:'err', note:'Could not open (no permission or moved)'} } }
+  if(f.file.size > state.opts.maxMB * 1048576) return {status:'skip', note:'Bigger than ' + state.opts.maxMB + ' MB'};
+  if(f.kind === 'pdf') return readPdf(f);
+  if(f.kind === 'docs') return readDocs(f);
+  let t;
+  if(f.kind === 'maybe'){
+    if(f.file.size > 5 * 1048576) return {status:'ok', units:[], note:'binary'};
+    const b = await bytesOf(f);
+    if(!isTextBytes(b.subarray(0, 4096))) return {status:'ok', units:[], note:'binary'};
+    t = new TextDecoder().decode(b);
+  } else t = await textOf(f);
+  if(/^(html?|xhtml)$/.test(f.ext)) return {status:'ok', units:[{loc:'', text:stripHtml(t)}]};
+  if(f.ext === 'rtf') t = stripRtf(t);
+  return {status:'ok', units:[{lines:true, text:t}]};
+}
+const kindOn = k => k === 'pdf' ? state.opts.pdf : k === 'docs' ? state.opts.docs : (k === 'text' || k === 'maybe') ? state.opts.text : false;
+const needs = f => kindOn(f.kind) && !cache.has(f.id);
+const tick = () => new Promise(r => setTimeout(r, 0));
+function setProgressText(t){ $('#ptext').textContent = t }
+
+async function scan(){
+  if(scanning) return;
+  const todo = files.filter(needs);
+  if(!todo.length){ updateSrc(); runSearch(); return }
+  scanning = true; cancel = false; $('#prog').classList.add('on'); updateSrc();
+  let i = 0, t0 = performance.now();
+  for(const f of todo){
+    if(cancel) break;
+    $('#pfill').style.width = (i / todo.length * 100) + '%';
+    setProgressText(`Reading ${i+1} of ${todo.length} · ${f.path}`);
+    try { cache.set(f.id, await extract(f)) }
+    catch(e){ cache.set(f.id, {status:'err', note: f.kind === 'pdf' || f.kind === 'docs' ? (/load/.test(e.message) ? 'Reader could not load (check your connection)' : 'Could not open this file (damaged or password protected)') : 'Could not read'}) }
+    i++;
+    if(performance.now() - t0 > 400){ t0 = performance.now(); runSearch(); await tick() }
+  }
+  scanning = false; $('#pfill').style.width = '100%'; $('#prog').classList.remove('on');
+  updateSrc(); runSearch();
+}
+$('#bScan').addEventListener('click', () => { if(!files.length){ deskFs ? scanComputer() : $('#fFolder').click(); return } for(const [id, c] of cache) if(c.status === 'err') cache.delete(id); scan() });
+$('#bCancel').addEventListener('click', () => { cancel = true });
+
+function updateSrc(){
+  const n = files.length, pend = files.filter(needs).length;
+  const read = files.filter(f => kindOn(f.kind) && cache.get(f.id)?.status === 'ok').length;
+  const nameOnly = files.filter(f => !kindOn(f.kind)).length;
+  let s = n ? `<b>${n.toLocaleString()}</b> file${n === 1 ? '' : 's'} loaded · <b>${read.toLocaleString()}</b> read inside` + (nameOnly ? ` · ${nameOnly.toLocaleString()} by name only` : '') : 'No files loaded yet.';
+  if(ignored) s += ` · ${ignored.toLocaleString()} skipped in ignored folders`;
+  if(samples) s += '<br><span class="hint">These are sample files. Scan your computer or pick your own to replace them.</span>';
+  if(rootLabel && files.length && files[0].abs) s = `Searching <b>${esc(rootLabel)}</b><br>` + s;
+  $('#src').innerHTML = s;
+  const b = $('#bScan');
+  b.disabled = scanning || (n > 0 && !pend);
+  b.textContent = !n ? 'Pick a folder to scan' : scanning ? 'Scanning…' : pend ? `Scan ${pend.toLocaleString()} file${pend === 1 ? '' : 's'}` : 'All files scanned';
+}
+
+/* ---------- searching ---------- */
+function buildRes(){
+  const o = state.opts;
+  return state.keywords.map((k, i) => {
+    let src = o.regex ? k : k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let fl = 'g' + (o.caseS ? '' : 'i');
+    if(o.whole){ src = '(?<![\\p{L}\\p{N}_])(?:' + src + ')(?![\\p{L}\\p{N}_])'; fl += 'u' }
+    try { return {k, i, re: new RegExp(src, fl)} } catch(e){ return {k, i, bad:true} }
+  });
+}
+let sTimer = 0;
+function queueSearch(){ clearTimeout(sTimer); sTimer = setTimeout(runSearch, 160) }
+function runSearch(){
+  const all = buildRes(); good = all.filter(r => !r.bad);
+  const bad = all.filter(r => r.bad);
+  $('#reErr').hidden = !bad.length;
+  if(bad.length) $('#reErr').textContent = 'Not a valid pattern: ' + bad.map(r => r.k).join(', ');
+  if(!good.length || !files.length){ results = null; render(); return }
+  const nk = state.keywords.length, rows = [], stats = state.keywords.map(() => ({hits:0, files:0}));
+  let total = 0, considered = 0;
+  for(const f of files){
+    const c = cache.get(f.id), counts = new Array(nk).fill(0), nameHit = new Array(nk).fill(false), snips = [];
+    considered++;
+    if(state.opts.names) for(const r of good){ r.re.lastIndex = 0; if(r.re.test(f.name)) nameHit[r.i] = true }
+    if(c && c.units && kindOn(f.kind)){
+      c.units.forEach((u, ui) => {
+        for(const r of good){
+          r.re.lastIndex = 0; let m, n = 0, line = 1, pos = 0;
+          while((m = r.re.exec(u.text))){
+            counts[r.i]++;
+            if(snips.length < MAXS && !snips.some(s => s.u === u && Math.abs(s.idx - m.index) < 140)){
+              let loc = u.loc;
+              if(u.lines){
+                while(true){ const nl = u.text.indexOf('\n', pos); if(nl < 0 || nl >= m.index) break; line++; pos = nl + 1 }
+                loc = 'Line ' + line;
+              }
+              snips.push({u, ui, idx:m.index, len:m[0].length, loc});
+            }
+            if(!m[0].length) r.re.lastIndex++;
+            if(++n >= HITCAP) break;
+          }
+        }
+      });
+    }
+    const has = i => counts[i] > 0 || nameHit[i];
+    const ok = state.opts.mode === 'all' ? good.every(r => has(r.i)) : good.some(r => has(r.i));
+    if(!ok) continue;
+    const hits = counts.reduce((a, b) => a + b, 0);
+    snips.sort((a, b) => a.ui - b.ui || a.idx - b.idx);
+    rows.push({f, counts, nameHit, hits, score: hits + nameHit.filter(Boolean).length, snips});
+    total += hits;
+    good.forEach(r => { stats[r.i].hits += counts[r.i]; if(has(r.i)) stats[r.i].files++ });
+  }
+  results = {rows, stats, total, considered};
+  if(focusKw != null && focusKw >= nk) focusKw = null;
+  render();
+}
+
+/* ---------- rendering ---------- */
+function hl(str){
+  const ranges = [];
+  for(const r of good){ r.re.lastIndex = 0; let m, n = 0; while((m = r.re.exec(str)) && n++ < 60){ if(m[0].length) ranges.push([m.index, m.index + m[0].length, r.i]); else r.re.lastIndex++ } }
+  ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  let html = '', p = 0;
+  for(const [x, y, i] of ranges){ if(x < p) continue; html += esc(str.slice(p, x)) + `<mark class="k${i%6}">` + esc(str.slice(x, y)) + '</mark>'; p = y }
+  return html + esc(str.slice(p));
+}
+function window_(s){
+  const t = s.u.text; let a = Math.max(0, s.idx - 80), b = Math.min(t.length, s.idx + s.len + 120);
+  if(a > 0){ const sp = t.lastIndexOf(' ', s.idx - 50); if(sp > a) a = sp + 1 }
+  if(b < t.length){ const sp = t.indexOf(' ', s.idx + s.len + 90); if(sp > 0 && sp < b) b = sp }
+  return {seg: t.slice(a, b).replace(/\s+/g, ' '), pre: a > 0, post: b < t.length};
+}
+const fmtSize = b => b == null ? 'size not checked' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const folderOf = f => f.path.slice(0, f.path.length - f.name.length).replace(/\/$/, '') || 'Top level';
+function rowHTML(r){
+  const f = r.f, open = openSet.has(f.id), nk = state.keywords;
+  const dots = nk.map((k, i) => (r.counts[i] || r.nameHit[i]) ? `<span class="dot k${i%6}">${esc(k)} ${r.counts[i] ? r.counts[i] + (r.nameHit[i] ? ' + name' : '') : 'in name'}</span>` : '').join('');
+  const kind = kindOn(f.kind) ? KIND_LABEL[f.kind] : 'Name only';
+  let body = '';
+  if(open){
+    const show = allSet.has(f.id) ? r.snips : r.snips.slice(0, 6);
+    body = '<div class="snips">' + (r.snips.length ? show.map(s => { const w = window_(s); return `<div class="snip"><span class="loc">${esc(s.loc || 'Match')}</span>${w.pre ? '…' : ''}${hl(w.seg)}${w.post ? '…' : ''}</div>` }).join('') : '<div class="snip">Matched by its file name.</div>');
+    if(r.snips.length > show.length) body += `<button class="btn sm" type="button" data-all="${esc(f.id)}">Show all ${r.snips.length} snippets</button>`;
+    else if(r.snips.length >= MAXS) body += `<p class="hint">Showing the first ${MAXS} places out of ${r.hits.toLocaleString()} hits.</p>`;
+    if(f.abs) body += `<div class="acts"><button class="btn sm" type="button" data-open="${esc(f.id)}">Open</button><button class="btn sm" type="button" data-reveal="${esc(f.id)}">Show in folder</button></div>`;
+    const note = cache.get(f.id)?.note; if(note && note !== 'binary') body += `<p class="hint">${esc(note)}</p>`;
+    body += '</div>';
+  }
+  return `<div class="file"><button class="fhead" type="button" data-id="${esc(f.id)}" aria-expanded="${open}"><span><span class="fname">${state.opts.names ? hl(f.name) : esc(f.name)}</span><span class="fpath">${esc(folderOf(f))} · ${kind} · ${fmtSize(f.file.size)}</span></span><span class="hits">${r.hits.toLocaleString()}<small>hit${r.hits === 1 ? '' : 's'}</small></span><span class="dots">${dots}</span></button>${body}</div>`;
+}
+let shown = [];
+function sortedRows(){
+  let rows = results.rows; const q = $('#q').value.trim().toLowerCase();
+  if(q) rows = rows.filter(r => r.f.path.toLowerCase().includes(q));
+  if(focusKw != null) rows = rows.filter(r => r.counts[focusKw] > 0 || r.nameHit[focusKw]);
+  const s = $('#sort').value;
+  const cmp = s === 'name' ? (a, b) => a.f.name.localeCompare(b.f.name) : s === 'path' ? (a, b) => a.f.path.localeCompare(b.f.path) : s === 'new' ? (a, b) => b.f.file.lastModified - a.f.file.lastModified : (a, b) => b.score - a.score || a.f.name.localeCompare(b.f.name);
+  return rows.slice().sort(cmp);
+}
+function renderList(){
+  shown = sortedRows(); const vis = shown.slice(0, limit);
+  $('#list').innerHTML = vis.length ? vis.map(rowHTML).join('') : `<p class="none">No files match${$('#q').value.trim() ? ' that filter' : focusKw != null ? ' that keyword' : ''}.</p>`;
+  $('#bMore').hidden = shown.length <= limit;
+  $('#bMore').textContent = `Show more (${(shown.length - limit).toLocaleString()} left)`;
+}
+function emptyState(title, text){ $('#empty').innerHTML = `<div><p class="bigm">${title}</p><p>${text}</p></div>`; $('#empty').hidden = false; $('#out').hidden = true }
+function render(){
+  updateSrc(); renderSkipped();
+  if(!files.length) return emptyState('Nothing to scan yet', 'Pick a folder or some files on the left. On a phone, Pick files opens your Files app so you can choose documents from iCloud, Google Drive or your downloads.');
+  if(!state.keywords.length) return emptyState('Add a keyword', `${files.length.toLocaleString()} files are ready. Type a word or phrase on the left and the matches appear here instantly.`);
+  if(!results) return emptyState('Check your pattern', 'None of the keywords could be used as a search. Turn off Regular expressions or fix the pattern.');
+  $('#empty').hidden = true; $('#out').hidden = false;
+  const {rows, stats, total, considered} = results;
+  $('#nFiles').textContent = rows.length.toLocaleString();
+  $('#sumText').innerHTML = `file${rows.length === 1 ? '' : 's'} match <small>${total.toLocaleString()} hits across ${considered.toLocaleString()} files · ${state.opts.mode === 'all' ? 'needs every keyword' : 'any keyword counts'}${scanning ? ' · still scanning' : ''}</small>`;
+  const max = Math.max(1, ...stats.map(s => s.hits));
+  $('#bars').innerHTML = state.keywords.map((k, i) => `<button class="bar" type="button" data-kw="${i}" aria-pressed="${focusKw === i}"><span class="kw">${esc(k)}</span><span class="track"><span class="fill k${i%6}" style="display:block;width:${(stats[i].hits / max * 100).toFixed(1)}%"></span></span><span class="n">${stats[i].hits.toLocaleString()} in ${stats[i].files.toLocaleString()} file${stats[i].files === 1 ? '' : 's'}</span></button>`).join('');
+  renderList();
+}
+function renderSkipped(){
+  const bad = files.map(f => ({f, c: cache.get(f.id)})).filter(x => x.c && kindOn(x.f.kind) && (x.c.status !== 'ok' || (x.c.note && x.c.note !== 'binary')));
+  $('#skipped').hidden = !bad.length;
+  if(!bad.length) return;
+  $('#skSum').textContent = `${bad.length} file${bad.length === 1 ? '' : 's'} couldn't be fully read`;
+  $('#skList').innerHTML = bad.slice(0, 300).map(x => `<li>${esc(x.f.path)}: ${esc(x.c.note || 'Could not read')}</li>`).join('');
+}
+$('#bars').addEventListener('click', e => { const b = e.target.closest('[data-kw]'); if(!b) return; const i = +b.dataset.kw; focusKw = focusKw === i ? null : i; render() });
+$('#list').addEventListener('click', e => {
+  const a = e.target.closest('[data-all]'); if(a){ allSet.add(a.dataset.all); renderList(); return }
+  const op = e.target.closest('[data-open],[data-reveal]');
+  if(op){
+    const id = op.dataset.open || op.dataset.reveal;
+    (op.dataset.open ? desk.shell.openPath(id) : desk.shell.showItemInFolder(id)).catch(err => { $('#copyMsg').textContent = "Couldn't open that file: " + err.message });
+    return;
+  }
+  const h = e.target.closest('.fhead'); if(!h) return;
+  const id = h.dataset.id; openSet.has(id) ? openSet.delete(id) : openSet.add(id); renderList();
+});
+$('#q').addEventListener('input', () => { limit = 100; if(results) renderList() });
+$('#sort').addEventListener('change', () => { if(results) renderList() });
+$('#bMore').addEventListener('click', () => { limit += 100; renderList() });
+$('#bCopy').addEventListener('click', async () => {
+  if(!results) return;
+  const rows = sortedRows();
+  const lines = [`Keyword scan: ${state.keywords.join(', ')} (${state.opts.mode === 'all' ? 'all keywords' : 'any keyword'})`, `${rows.length} files, ${results.total} hits`, ''];
+  for(const r of rows){
+    lines.push(`${r.f.path}  (${state.keywords.map((k, i) => r.counts[i] || r.nameHit[i] ? `${k}: ${r.counts[i]}${r.nameHit[i] ? ' + name' : ''}` : '').filter(Boolean).join(', ')})`);
+    for(const s of r.snips.slice(0, 3)){ const w = window_(s); lines.push(`   ${s.loc ? s.loc + ': ' : ''}${w.pre ? '…' : ''}${w.seg}${w.post ? '…' : ''}`) }
+  }
+  const text = lines.join('\n');
+  try { await navigator.clipboard.writeText(text); $('#copyMsg').textContent = `Copied ${rows.length} files to your clipboard.`; $('#copyBox').hidden = true }
+  catch(err){ const box = $('#copyBox'); box.value = text; box.hidden = false; box.focus(); box.select(); $('#copyMsg').textContent = 'Copying was blocked here. The text is selected below, so copy it yourself.' }
+});
+
+/* ---------- whole-computer scan (installed desktop app) ---------- */
+const DRIVE_SKIP = ['System','proc','dev','sys','private','Volumes','usr','bin','sbin','etc','var','opt','cores','boot','lib','lib64','run','tmp','snap','Windows','Program Files','Program Files (x86)','ProgramData','$Recycle.Bin','System Volume Information','Recovery'];
+const pcMsg = t => { $('#pcMsg').textContent = t };
+async function scanComputer(){
+  if(!deskFs) return;
+  if(scanning){ cancel = true; while(scanning) await new Promise(r => setTimeout(r, 30)) }
+  try {
+    let st = await desk.permissions.state('full-access');
+    if(st === 'prompt') st = (await desk.permissions.request(['full-access']))['full-access'];
+    if(st !== 'granted'){ pcMsg(st === 'denied' ? 'File access was turned off. Use the Permissions item in the app menu to turn it back on.' : 'File access is not available for this app right now.'); return }
+  } catch(e){ pcMsg('Could not get file access: ' + e.message); return }
+  pcMsg('');
+  const plat = await desk.os.platform().catch(() => '');
+  const win = plat === 'win32', sep = win ? '\\' : '/';
+  const mode = (document.querySelector('input[name=root]:checked') || {}).value || 'home';
+  let root;
+  try { root = mode === 'home' ? await desk.os.homedir() : (win ? 'C:\\' : '/') } catch(e){ pcMsg('Could not find your user folder.'); return }
+  files = []; cache.clear(); openSet.clear(); allSet.clear(); ignored = 0; samples = false; rootLabel = mode === 'home' ? 'your user folder' : 'the whole drive';
+  const skip = skipSet(); if(mode === 'drive') DRIVE_SKIP.forEach(x => skip.add(x.toLowerCase()));
+  const hidden = $('#oHidden').checked;
+  scanning = true; cancel = false; $('#prog').classList.add('on'); $('#pfill').style.width = '0%'; updateSrc();
+  const stack = [root]; let dirs = 0, t0 = performance.now();
+  while(stack.length && !cancel){
+    const dir = stack.pop(); let ents;
+    try { ents = await deskFs.readdir(dir) } catch(e){ continue }
+    dirs++;
+    for(const e of ents){
+      if(e.isSymbolicLink) continue;
+      const abs = dir.endsWith(sep) ? dir + e.name : dir + sep + e.name;
+      if(e.isDirectory){
+        if(skip.has(e.name.toLowerCase()) || (!hidden && e.name.startsWith('.')) || /\.(app|photoslibrary|bundle|framework|xcassets)$/i.test(e.name)){ ignored++; continue }
+        stack.push(abs);
+      } else if(e.isFile){
+        if(e.name === '.DS_Store' || e.name === 'desktop.ini' || e.name.startsWith('~$') || (!hidden && e.name.startsWith('.'))) continue;
+        const rel = abs.slice(root.length).replace(/^[\\/]+/, '').split(sep).join('/');
+        files.push({id:abs, abs, file:{size:null, lastModified:0}, path:rel, name:e.name, ext:extOf(e.name), kind:kindOf(e.name)});
+      }
+    }
+    if(performance.now() - t0 > 250){ t0 = performance.now(); setProgressText(`Finding files… ${files.length.toLocaleString()} found in ${dirs.toLocaleString()} folders · ${dir}`); updateSrc(); await tick() }
+  }
+  scanning = false;
+  $('#bPc').textContent = 'Scan again';
+  if(cancel){ $('#prog').classList.remove('on'); updateSrc(); runSearch(); return }
+  await scan();
+}
+$('#bPc').addEventListener('click', scanComputer);
+function drawIcon(){
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#c8371e'; g.beginPath(); g.roundRect(8, 8, 240, 240, 56); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(52, 40, 120, 156, 12); g.fill();
+  g.fillStyle = '#ffe14d'; g.fillRect(66, 92, 92, 18);
+  g.fillStyle = '#d6d1c9'; [66, 124, 150].forEach(y => g.fillRect(66, y, y === 150 ? 60 : 92, 10));
+  g.strokeStyle = '#151311'; g.lineWidth = 16; g.beginPath(); g.arc(160, 150, 40, 0, Math.PI * 2); g.stroke();
+  g.lineCap = 'round'; g.lineWidth = 20; g.beginPath(); g.moveTo(190, 180); g.lineTo(220, 212); g.stroke();
+  return c.toDataURL('image/png');
+}
+(async () => {
+  const note = t => { $('#devNote').textContent = t; $('#devNote').hidden = false };
+  const phone = matchMedia('(pointer:coarse)').matches;
+  try { desk = window.claude && window.claude.use ? await window.claude.use('desktop') : null } catch(e){ desk = null }
+  if(desk && desk.fs){
+    deskFs = desk.fs; $('#pc').hidden = false;
+    desk.app.dock.setIcon(drawIcon()).catch(() => {});
+    const st = await desk.permissions.state('full-access').catch(() => 'unavailable');
+    if(st === 'granted') scanComputer();
+    else if(st === 'prompt') pcMsg('Press the button once to let the app read your files. After that it scans by itself every time you open it.');
+    else if(st === 'denied') pcMsg('File access is off. Turn it on with the Permissions item in the app menu.');
+    return;
+  }
+  const inst = desk && desk.install ? await desk.install.state().catch(() => 'unavailable') : 'unavailable';
+  if(inst === 'available'){
+    $('#inst').hidden = false; $('#bInst').hidden = false;
+    $('#bInst').addEventListener('click', () => desk.install.request().then(r => { if(r === 'installed') $('#instMsg').textContent = 'Installing. Open Keyword Scanner from your apps and it will scan your computer.'; }).catch(e => { $('#instMsg').textContent = 'Install did not start: ' + e.message }));
+  } else if(inst === 'installed'){
+    $('#inst').hidden = false; $('#instMsg').textContent = 'The app is installed on this computer. Open Keyword Scanner from your apps to scan everything.';
+  } else if(phone){
+    note('Phones don\'t let any app search all your files, so pick the ones you want below. To scan everything automatically, open this in the Claude desktop app on your computer and install it as an app.');
+  } else {
+    note('To scan your whole computer automatically, open this in the Claude desktop app and choose Install as app.');
+  }
+})();
+
+/* ---------- start with sample files ---------- */
+const SAMPLE = [
+  ['Samples/Notes/Team meeting.md', '# Team meeting\nAgreed to move the launch to Friday.\nSam will draft the budget by Wednesday.\nOpen question: do we need a second venue?\n\n# Actions\n- Book the room for Friday afternoon\n- Send the budget to finance'],
+  ['Samples/Notes/Weekend trip.txt', 'Leaving Friday after work.\nFuel and food budget: $180 total.\nPack: hiking boots, rain jacket, charger.\nCheck the weather on Thursday night.'],
+  ['Samples/Money/Monthly budget.csv', 'Item,Amount,Due\nRent,1200,1st\nPhone,45,15th\nGym,30,Friday\nGroceries,400,weekly'],
+  ['Samples/Recipes/Pancakes.txt', 'Pancakes for Sunday\n1 cup flour, 1 egg, 1 cup milk, pinch of salt.\nRest the batter 10 minutes before cooking.'],
+  ['Samples/Photos/beach-friday.jpg', '']
+];
+files = SAMPLE.map(([p, t], i) => { const name = p.split('/').pop(); const file = new File([t], name, {lastModified: Date.now() - i * 864e5}); return {id:p, file, path:p, name, ext:extOf(name), kind:kindOf(name)} });
+setMode(state.opts.mode);
+renderChips(); renderSets(); updateSrc(); scan();
+}
+</script>
+</body>
+</html>

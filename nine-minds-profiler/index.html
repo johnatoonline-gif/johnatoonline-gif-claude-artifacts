@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nine Minds Profiler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: an instrument panel. A nine-sector spectrum wheel is the hero, a ranked readout sits beside it, training plan and drills below. */
+  --bg:#eceef4; --surface:#ffffff; --ink:#121528; --muted:#5a6079; --line:#d6dae6; --accent:#3434e0;
+  --good:#13865a; --warn:#b85a14; --track:#e4e7f0; --hueS:72%; --hueL:46%;
+  --display:"Syne","Arial Black",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d0f1e; --surface:#161a2e; --ink:#e8eaf6; --muted:#9aa0bd; --line:#2a3050; --accent:#9a9cff;
+    --good:#45c991; --warn:#f0a35e; --track:#20253d; --hueS:70%; --hueL:64%; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d0f1e; --surface:#161a2e; --ink:#e8eaf6; --muted:#9aa0bd; --line:#2a3050; --accent:#9a9cff;
+  --good:#45c991; --warn:#f0a35e; --track:#20253d; --hueS:70%; --hueL:64%; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0;text-wrap:balance}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 8px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:30px;height:30px;border-radius:50%;background:conic-gradient(from -20deg,hsl(230 var(--hueS) var(--hueL)),hsl(270 var(--hueS) var(--hueL)),hsl(310 var(--hueS) var(--hueL)),hsl(350 var(--hueS) var(--hueL)),hsl(30 var(--hueS) var(--hueL)),hsl(70 var(--hueS) var(--hueL)),hsl(110 var(--hueS) var(--hueL)),hsl(150 var(--hueS) var(--hueL)),hsl(190 var(--hueS) var(--hueL)),hsl(230 var(--hueS) var(--hueL)))}
+.brand-name{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:.01em}
+.btn{border:0;border-radius:10px;padding:11px 18px;font-weight:700;background:var(--accent);color:var(--surface);transition:transform .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.small{padding:6px 11px;font-size:13px;border-radius:8px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:start;padding:18px 0 36px}
+.hero-copy h1{font-size:clamp(44px,7vw,84px);font-weight:800;letter-spacing:-.02em}
+.hero-copy h1 span{display:block;font-size:.42em;font-weight:700;letter-spacing:0;color:var(--muted);margin-top:10px}
+.lede{max-width:52ch;color:var(--muted);margin:16px 0 20px}
+.cta-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cta-meta{font-size:13px;color:var(--muted)}
+.wheel-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px 12px 6px;position:relative}
+.wheel-card svg{width:100%;height:auto;display:block}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--track);color:var(--muted)}
+.badge.live{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.wheel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 8px 0}
+.wedge{transform-box:view-box;transform-origin:260px 260px;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scale(.55)}to{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.wedge{animation:none}.btn{transition:none}}
+
+/* readout */
+.section{padding:30px 0}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.section-head h2{font-size:clamp(26px,3.4vw,36px);font-weight:800}
+.section-head p{margin:6px 0 0;color:var(--muted);max-width:60ch}
+.readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.call{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;border-top:5px solid var(--c)}
+.call .k{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.call .v{font-family:var(--display);font-size:24px;font-weight:800;margin-top:6px}
+.call .s{font-size:14px;color:var(--muted);margin-top:4px}
+.rank{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:28px minmax(120px,190px) minmax(0,1fr) 54px 108px 74px;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.pos{font-family:var(--mono);color:var(--muted);font-size:13px}
+.nm{font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;background:var(--c)}
+.bar{height:12px;border-radius:6px;background:var(--track);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--c)}
+.sc{font-family:var(--mono);font-weight:700;font-size:18px;text-align:right}
+.split{font-size:12px;color:var(--muted);line-height:1.3}
+.tag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:6px;justify-self:start}
+.tag.top{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.tag.low{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
+.delta{font-family:var(--mono);font-size:12px;margin-left:6px}
+.delta.up{color:var(--good)} .delta.down{color:var(--warn)}
+.row-actions{justify-self:end}
+
+/* plan */
+.today{background:var(--ink);color:var(--bg);border-radius:18px;padding:20px 22px;display:grid;grid-template-columns:auto 1fr;gap:18px 26px;align-items:start;margin-bottom:18px}
+.today h3{font-size:22px;font-weight:800}
+.today .when{font-family:var(--mono);font-size:13px;opacity:.7;margin-top:4px}
+.today ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.today li{border-left:4px solid var(--c);padding-left:12px}
+.today li b{display:block;font-size:15px}
+.today li span{font-size:13px;opacity:.75}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
+.chip[aria-pressed="true"]{border-color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
+.chip small{font-family:var(--mono);color:var(--muted);font-weight:500}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.plan-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:start;margin-bottom:12px}
+.plan-head h3{font-size:26px;font-weight:800;color:var(--c)}
+.plan-head p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.acts{display:grid;gap:10px}
+.act{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px}
+.act b{display:block}
+.act p{margin:3px 0 0;color:var(--muted);font-size:14px;max-width:72ch}
+.act .mins{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:6px}
+.tick{border:1.5px solid var(--line);background:transparent;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;min-width:118px}
+.tick[aria-pressed="true"]{background:var(--good);border-color:var(--good);color:var(--surface)}
+
+/* drills */
+.drills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.drill{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;border-left:5px solid var(--c)}
+.drill h3{font-size:18px;font-weight:700}
+.drill p{margin:0;color:var(--muted);font-size:14px;flex:1}
+.drill-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.best{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.foot{padding:30px 0 50px;color:var(--muted);font-size:13px;max-width:80ch}
+
+/* overlay */
+#ov{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;flex-direction:column}
+#ov[hidden]{display:none}
+.ov-top{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.ov-label{font-weight:800;display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:18px;min-width:0}
+.prog{flex:1;display:flex;gap:4px}
+.prog .seg{flex:1;height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.prog .seg i{display:block;height:100%;background:var(--c);transition:width .25s}
+.ov-stat{font-family:var(--mono);font-size:15px;font-weight:700;white-space:nowrap}
+.stage{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;padding:24px 20px}
+.card{width:100%;max-width:720px;display:flex;flex-direction:column;gap:18px}
+.kicker{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.stmt{font-family:var(--display);font-weight:700;font-size:clamp(24px,3.6vw,36px);line-height:1.15;text-wrap:balance}
+.q{font-size:clamp(18px,2.4vw,22px);font-weight:600;line-height:1.4}
+.series{font-family:var(--mono);font-size:clamp(24px,4vw,38px);font-weight:700;letter-spacing:.02em}
+.likert{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.lk{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;text-align:center;line-height:1.2}
+.lk .num{font-size:20px;font-weight:700}
+.lk:hover{border-color:var(--c)}
+.opts{display:grid;gap:9px}
+.opt{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:13px 16px;text-align:left;display:flex;gap:12px;align-items:baseline;font-size:16px}
+.opt:hover:not(:disabled){border-color:var(--c)}
+.opt .num{font-size:13px;color:var(--muted);flex:none}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--surface))}
+.opt.wrong{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,var(--surface))}
+.opt:disabled{cursor:default}
+.why{border-left:4px solid var(--c);padding:6px 0 6px 14px;color:var(--ink);font-size:15px}
+.why.bad{border-color:var(--warn)}
+.next-row{display:flex;justify-content:flex-end}
+.hint{font-size:13px;color:var(--muted)}
+.grid{display:grid;gap:6px;width:min(100%,460px);margin:0 auto}
+.grid button{aspect-ratio:1;border:0;border-radius:8px;padding:0}
+.grid button.hit{outline:4px solid var(--ink);outline-offset:2px}
+.egrid{display:grid;gap:8px;width:min(100%,420px);margin:0 auto}
+.egrid button,.egrid div{aspect-ratio:1;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;font-size:clamp(26px,6vw,40px);display:flex;align-items:center;justify-content:center;padding:0}
+.egrid button.hit{border-color:var(--good);border-width:3px}
+.egrid button.miss{border-color:var(--warn);border-width:3px}
+.timebar{height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.timebar i{display:block;height:100%;background:var(--c);width:100%}
+.digits{font-family:var(--mono);font-size:clamp(64px,14vw,120px);font-weight:700;text-align:center;min-height:1.3em;color:var(--c)}
+.span-in{font-family:var(--mono);font-size:32px;letter-spacing:.2em;text-align:center;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
+.done-card{text-align:left}
+.done-card h2{font-size:clamp(32px,5vw,48px);font-weight:800}
+.done-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr}
+  .row{grid-template-columns:22px minmax(0,1fr) 46px 74px;row-gap:6px}
+  .row .bar{grid-column:2 / -1;grid-row:2}
+  .row .split{display:none}
+  .today{grid-template-columns:1fr}
+  .today ol{grid-template-columns:1fr}
+  .drills{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){
+  .readout{grid-template-columns:1fr}
+  .drills{grid-template-columns:1fr}
+  .likert{grid-template-columns:1fr}
+  .lk{flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px}
+  .done-list{grid-template-columns:1fr}
+  .act{grid-template-columns:1fr}
+  .row{grid-template-columns:22px minmax(0,1fr) 46px}
+  .row .row-actions{grid-column:3;grid-row:3}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="brand-mark" aria-hidden="true"></div><div class="brand-name">Nine Minds</div></div>
+    <button class="btn" id="startTop">Take the assessment</button>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Which mind runs strongest?<span>Nine kinds of intelligence, one readout.</span></h1>
+      <p class="lede">Rate yourself on quick statements, then prove it on short challenges: logic chains, number patterns, colour spotting, memory grids and real-life scenarios. You get a score for each intelligence, your top three and bottom three, and a training plan aimed at the gaps.</p>
+      <div class="cta-row">
+        <button class="btn" id="startHero">Start the full assessment</button>
+        <span class="cta-meta">63 quick items · about 10 minutes · keys 1–5 work</span>
+      </div>
+    </div>
+    <div class="wheel-card">
+      <div class="wheel-head"><span class="badge" id="wheelBadge">Example profile</span><span class="cta-meta" id="wheelDate"></span></div>
+      <svg id="wheel" viewBox="-60 -10 640 540" role="img" aria-label="Intelligence profile wheel"></svg>
+    </div>
+  </section>
+
+  <section class="section" id="profile">
+    <div class="section-head">
+      <div><h2>Your readout</h2><p id="readoutNote">Each score is half your self-rating and half how you did on the challenges. Retest any one on its own.</p></div>
+    </div>
+    <div class="readout" id="calls"></div>
+    <div class="rank" id="rank"></div>
+  </section>
+
+  <section class="section" id="train">
+    <div class="section-head">
+      <div><h2>Training plan</h2><p>Focused on your three weakest. Tick an activity when you do it; ticks reset each day and keep a running count.</p></div>
+    </div>
+    <div class="today" id="today"></div>
+    <div class="chips" id="chips" role="group" aria-label="Choose an intelligence"></div>
+    <div class="plan" id="plan"></div>
+  </section>
+
+  <section class="section" id="drills">
+    <div class="section-head">
+      <div><h2>Fast drills</h2><p>Sixty-second rounds that get harder as you get them right. Scenario rounds run through every situation once with the reasoning shown.</p></div>
+    </div>
+    <div class="drills" id="drillGrid"></div>
+  </section>
+
+  <p class="foot">The nine categories follow Power IQ's video "Every Type of Intelligence Explained". This is a training snapshot, not an IQ or clinical test: self-ratings drift with mood, and three challenge items per type is a small sample. Retake it every few weeks and watch the trend.</p>
+</div>
+
+<div id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ovLabel">
+  <div class="ov-top">
+    <div class="ov-label" id="ovLabel"></div>
+    <div class="prog" id="prog"></div>
+    <div class="ov-stat" id="ovStat"></div>
+    <button class="btn ghost small" id="ovClose">Exit</button>
+  </div>
+  <div class="stage"><div class="card" id="stage"></div></div>
+</div>
+
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const ri = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+const today = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+
+/* ---------- the nine ---------- */
+const INTEL = [
+  {id:'thinking',   name:'Thinking',            short:'Thinking',    hue:230, blurb:'Coming up with ideas and then questioning them: creative and critical thought working together.', drill:'Scenario round: flawed claims, better questions, lateral puzzles.'},
+  {id:'reasoning',  name:'Reasoning',           short:'Reasoning',   hue:270, blurb:'Following logic step by step to a conclusion that has to be true.', drill:'Logic chains, if-then rules and syllogisms with made-up words.'},
+  {id:'analysis',   name:'Analysis',            short:'Analysis',    hue:310, blurb:'Breaking things into parts and finding the pattern or structure underneath.', drill:'Number series that get trickier as you go.'},
+  {id:'general',    name:'General Intelligence',short:'General',     hue:350, blurb:'Overall learning speed and working memory: how much you can hold and process at once.', drill:'Digit span: watch the digits, type them back. Length grows.'},
+  {id:'observation',name:'Observation',         short:'Observation', hue:30,  blurb:'Noticing and remembering details in what is in front of you.', drill:'Memorise a grid, then spot which item changed.'},
+  {id:'perception', name:'Perception',          short:'Perception',  hue:70,  blurb:'How finely your senses pick up differences in colour, shape, space and texture.', drill:'Find the one tile with a slightly different shade.'},
+  {id:'emotional',  name:'Emotional Intelligence',short:'Emotional', hue:110, blurb:'Recognising and managing your own feelings, and using them well.', drill:'Scenario round: what to do when feelings run high.'},
+  {id:'social',     name:'Social Intelligence', short:'Social',      hue:150, blurb:'Reading other people and handling relationships and groups.', drill:'Scenario round: reading the room and handling people.'},
+  {id:'adversity',  name:'Adversity Capacity',  short:'Adversity',   hue:190, blurb:'How you respond to setbacks: control, ownership, keeping problems contained, and bouncing back.', drill:'Scenario round built on the CORE model of resilience.'}
+];
+const byId = Object.fromEntries(INTEL.map(i=>[i.id,i]));
+const hc = h => `hsl(${h} var(--hueS) var(--hueL))`;
+const SCENARIO = ['thinking','emotional','social','adversity'];
+
+/* ---------- self-rating statements (second value true = reverse scored) ---------- */
+const LIKERT = {
+  thinking:[["When I hit a problem, I can usually come up with several different ways to tackle it."],["I question claims before accepting them, even from people I trust."],["I enjoy turning ideas over in my head just for the fun of it."],["I tend to go with the first idea that comes to mind.",true]],
+  reasoning:[["I can spot when an argument doesn't quite follow."],["I like puzzles where you work step by step to the only right answer."],["I can hold several 'if this, then that' steps in my head at once."],["Logic puzzles make me want to give up quickly.",true]],
+  analysis:[["I like breaking big problems into smaller parts."],["I notice patterns in numbers or data quickly."],["Before deciding, I compare options carefully."],["Charts and tables tend to confuse me.",true]],
+  general:[["I pick up new skills faster than most people."],["I can follow a complex explanation the first time I hear it."],["I can keep a phone number in my head long enough to dial it."],["I often need things explained several times before they click.",true]],
+  observation:[["I remember small details about places I've been."],["I notice when someone changes their hair, glasses or clothes."],["I spot typos or errors that others skim past."],["I often can't recall what was right in front of me.",true]],
+  perception:[["I notice small differences in colour, sound or texture that others miss."],["I can picture how an object would look rotated or from another angle."],["I find my way around new places easily."],["I struggle to judge distances or sizes by eye.",true]],
+  emotional:[["I can name exactly what I'm feeling, beyond just 'good' or 'bad'."],["When I'm upset, I can calm myself down before reacting."],["I notice how my mood affects my decisions."],["My emotions often catch me by surprise.",true]],
+  social:[["I can usually tell how someone feels before they say it."],["I adjust how I talk depending on who I'm with."],["People come to me to help sort out disagreements."],["In groups, I often miss what's going on between people.",true]],
+  adversity:[["When things go wrong, I focus on what I can still control."],["Setbacks make me more determined, not less."],["I bounce back from bad days fairly quickly."],["One bad thing can ruin my whole week.",true]]
+};
+
+/* ---------- scenario banks: [question, options, answer index, why] ---------- */
+const BANK = {
+  thinking:[
+    ["An ad says: '9 out of 10 dentists recommend Brand X.' Which question tells you most about whether that means anything?",["Which dentists were asked, and recommended it over what?","Is Brand X expensive?","Is the ad well made?","Do I like the taste?"],0,"Who was asked and what it was compared against decide whether the number means anything."],
+    ["A friend says: 'I wore my lucky socks and we won, so the socks work.' What's the flaw?",["One win after wearing them doesn't show the socks caused it.","Socks can't be lucky by definition.","They should have tested a lucky shirt too.","There's no flaw; it worked."],0,"One case where B followed A doesn't show A caused B."],
+    ["A man pushes his car to a hotel and tells the owner he's bankrupt. What's the most likely explanation?",["He's playing Monopoly.","His car broke down outside.","He owes the hotel money.","He's an actor rehearsing."],0,"Lateral thinking: drop the assumption that 'car' and 'hotel' are real ones."],
+    ["Your group is stuck between two plans. Which move most often produces a better third option?",["Ask what each plan is really trying to achieve, then look for a plan that does both.","Vote straight away.","Go with whoever argues loudest.","Flip a coin."],0,"Moving from positions to underlying goals opens up options neither plan had."],
+    ["A study finds coffee drinkers live longer. What should you rule out first?",["Coffee drinkers might differ in other ways, like income or health.","Coffee tastes bitter to some people.","The study was published online.","Some people prefer tea."],0,"Hidden third factors can create a link without any cause between the two."],
+    ["Which question will usually get you the most new ideas for a problem?",["How would someone from a completely different field solve this?","What did we do last time?","What's the cheapest fix?","Whose fault is this?"],0,"Borrowing another field's lens breaks you out of your usual solution space."]
+  ],
+  emotional:[
+    ["A friend replies to an important message with one word. Best first response?",["Notice the sting, then consider they might be busy before reacting.","Reply just as briefly.","Assume they're angry and apologise.","Ignore them for a few days."],0,"Naming your reaction and checking other explanations stops you acting on a guess."],
+    ["Your face heats up during a disagreement. What helps most in the moment?",["Name it to yourself ('I'm frustrated'), breathe, then respond.","Push the feeling down and keep arguing.","Walk out without a word.","Raise your voice so you're heard."],0,"Labelling the feeling and taking one breath gives your thinking brain time to catch up."],
+    ["You've been snappy all day and don't know why. Most useful move?",["Check the basics and recent events (sleep, food, stress) to find the source.","Decide you're just a grumpy person.","Keep going; it'll pass.","Blame whoever's nearest."],0,"Tracing a mood to its cause lets you fix the cause rather than the symptom."],
+    ["A friend gets the job you both applied for. You feel jealous. Healthiest approach?",["Admit the jealousy to yourself and still congratulate them sincerely.","Pretend you never wanted it.","Avoid them for a while.","Point out flaws in their application."],0,"Owning a feeling privately while choosing how to act is the core of emotional regulation."],
+    ["You're anxious before an exam. Which thought tends to help performance most?",["'This energy means I care; my body is getting ready.'","'Calm down, calm down.'","'I'll probably fail anyway.'","'Ignore it completely.'"],0,"Reframing nerves as readiness tends to work better than trying to force calm."]
+  ],
+  social:[
+    ["In a group chat, someone goes quiet after a joke about them. Best move?",["Message them privately to check in.","Add another joke to lighten it.","Say nothing; not your business.","Call it out loudly in the group."],0,"A private check-in respects them without putting them on the spot."],
+    ["Someone keeps glancing at the time and their answers get shorter. What's most likely?",["They need to go and are hinting politely.","They're fascinated.","They want you to keep talking.","They're testing you."],0,"Shorter replies plus clock-checking is a classic polite exit signal."],
+    ["Meeting someone new, what most reliably makes them like you?",["Asking follow-up questions about what they said.","Telling your best story first.","Agreeing with everything.","Talking about other people's flaws."],0,"Follow-up questions show you were listening, and people warm to that."],
+    ["Two friends are arguing and both want you to take sides. Best approach?",["Listen to each, reflect their points, and help them talk to each other.","Back the one you like more.","Tell both they're wrong.","Avoid both until it blows over."],0,"Helping them hear each other keeps both friendships and solves the actual problem."],
+    ["Your manager says 'Interesting idea' in a flat tone and moves on. Best read?",["They're probably not convinced; ask later what concerns them.","They loved it.","They'll put it into action.","They didn't hear it."],0,"Tone and moving on quickly say more than the word 'interesting'."]
+  ],
+  adversity:[
+    ["You fail a test you studied for. Which first thought sets up the best comeback?",["'What part of my prep didn't work, and what will I change?'","'I'm just bad at this.'","'The test was unfair; nothing to learn.'","'I'll never pass this subject.'"],0,"Focusing on what you can control and own turns a failure into a plan."],
+    ["A setback at work is making you dread the gym, friends, everything. Which part of the CORE model is slipping?",["Reach: letting one problem spread into other areas.","Control","Ownership","Endurance"],0,"Reach is how far a setback spills. Containing it protects the rest of your life."],
+    ["Your project is going badly with three weeks left. Best move?",["Pick the one thing you can fix this week and do it.","Wait to see if it improves.","Redo everything at once.","Complain to the team first."],0,"One concrete action rebuilds momentum and a sense of control."],
+    ["An injury keeps you from your main sport for six weeks. Strongest response?",["Train what you still can and plan the return.","Stop all training until healed.","Train through the pain.","Decide the sport isn't for you."],0,"Adapting rather than stopping or forcing keeps progress and motivation alive."],
+    ["After a setback you think 'this will last forever'. Which CORE dimension is that?",["Endurance","Control","Ownership","Reach"],0,"Endurance is how long you expect a problem to last. Most setbacks are shorter than they feel."]
+  ]
+};
+
+/* ---------- activities ---------- */
+const ACTS = {
+  thinking:[["Ten-idea sprint","Pick any prompt (uses for a mug, ways to cut a bill) and write 10 ideas in 5 minutes. The last few are usually the original ones.",5],["Steelman it","Take a view you disagree with and write the strongest three-sentence case for it, as its smartest defender would.",10],["Five whys","Pick one annoyance from today and ask 'why?' five times in a row to reach the root cause.",5],["Assumption hunt","Write out a plan or opinion you hold, circle one assumption, and ask what would change if it were false.",10],["One-line summary","Read one long article and sum up its argument in one sentence, plus its weakest point.",15]],
+  reasoning:[["Daily logic puzzle","One Sudoku, KenKen, nonogram or chess tactic a day. Step-by-step deduction is the whole point.",10],["Fallacy of the day","Learn one fallacy (strawman, false cause, slippery slope) and find a real example in ads, news or comments.",10],["If-then-unless","Before a decision, write 'If I do X, then Y, unless Z.' It forces you to check every link in the chain.",5],["Strategy games","Play Set, Mastermind, Codenames or chess with someone and explain your reasoning out loud.",20],["Argue both ways","Pick a yes/no question and write the best reasoning for each side before choosing.",10]],
+  analysis:[["Issue tree","Split one problem into three causes, then split each into two or three smaller ones. Pick the branch to act on.",15],["Chart of the day","Read one chart (news, Our World in Data) and write the main takeaway plus one thing the chart doesn't show.",10],["Track and look","Log one personal number for two weeks (sleep, gym sets, screen time), then look for what moves it.",5],["Decision matrix","For your next real choice, score the options on three or four weighted criteria and see if it matches your gut.",15],["Estimate it","Guess a number (how many cafés in your city?) by breaking it into parts you can estimate, then look it up.",10]],
+  general:[["Active recall","After reading or a lecture, close it and write everything you remember before checking. Retrieving beats rereading.",10],["Sleep 7–9 hours","Sleep is when the brain locks in what you learned. A steady bedtime does more than most brain games.",0],["Move your body","Aerobic exercise a few times a week is linked to better attention and memory.",30],["Learn something hard","Twenty minutes a day on a skill that's new and difficult (an instrument, a language). New plus effortful is what stretches you.",20],["Teach it back","Explain something you learned today to someone else, or out loud to yourself, in plain words.",5]],
+  observation:[["Kim's game","Have someone put 15 small objects on a tray. Look for one minute, cover it, list everything. Then have one removed and spot which.",10],["Room recall","After leaving a room, write down everything you remember about it. Go back and check what you missed.",5],["Same route, new things","On a route you take often, find three things you've never noticed before. Every time.",0],["Spot the difference","One spot-the-difference or hidden-object puzzle a day.",10],["Nature log","Sit somewhere outside for ten minutes and note birds, plants and what's changed since last time.",10]],
+  perception:[["Draw from life","Sketch a real object for ten minutes. Drawing makes you see the actual shapes and shading, not your idea of them.",10],["5-4-3-2-1 walk","On a walk, find 5 things you see, 4 you hear, 3 you can touch, 2 you smell, 1 you taste.",10],["Side-by-side tasting","Taste two similar things (two coffees, two chocolates) and describe every difference.",10],["Mental rotation","Play Tetris or 3D puzzles, or picture an object turned around before checking. Spatial skill responds fast to practice.",15],["Navigate without GPS","Get somewhere new using a map you look at once beforehand.",30]],
+  emotional:[["Name it precisely","Three times a day, name your feeling with a specific word (irritated, uneasy, proud) and rate it 1–10. Putting it into words tends to take the edge off.",3],["The one-breath pause","When something stings, take one slow breath before replying and ask: what am I feeling, and what do I want to happen?",1],["Evening replay","Pick one moment you felt strongly today. Write what triggered it, where you felt it in your body, and what you needed.",10],["Other side of the story","After a tense moment, write what the other person was probably feeling and why.",5],["Body scan","Five minutes moving your attention from feet to head, noticing tension. Builds the habit of catching feelings early.",5]],
+  social:[["Two follow-ups rule","In each conversation, ask two follow-up questions about what the other person said before sharing your own story.",0],["People-watching","In a café or on the bus, guess each group's relationship and mood from body language alone.",10],["Reflect before replying","Summarise what someone said ('So you're saying…') before giving your view.",0],["Three details","After meeting someone, note three things they told you. Bring one up next time.",3],["Weekly group thing","Join something with the same people every week (club, team, class). Regular contact is where social skill gets practised.",60]],
+  adversity:[["CORE check","When something goes wrong, write: what can I Control? What will I Own? How do I stop it Reaching the rest of my life? How long will it really Endure?",5],["Project something hard","Pick a skill just past your level (a climb, a lift, a song) and keep failing at it on purpose for a few weeks.",30],["Setback log","Once a week write one setback and one thing it taught you. Over time it becomes proof you recover.",5],["Ten-minute start","When a task feels too big, commit to just ten minutes. Starting is usually the hardest part.",10],["Evidence file","List three hard things you've already come through and what got you through. Reread it on bad days.",10]]
+};
+
+const EXAMPLE = {thinking:72,reasoning:64,analysis:58,general:61,observation:44,perception:52,emotional:70,social:66,adversity:41};
+
+/* ---------- storage ---------- */
+const KEY='nineMinds.v1';
+let S = {results:{},history:[],done:{},best:{}};
+try{ const raw=localStorage.getItem(KEY); if(raw){ const p=JSON.parse(raw); S=Object.assign(S,p); } }catch(e){}
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+
+function profile(){
+  const real = Object.keys(S.results).length>0;
+  const scores = {};
+  INTEL.forEach(i=>{ scores[i.id] = real ? (S.results[i.id] ? S.results[i.id].score : null) : EXAMPLE[i.id]; });
+  return {real,scores};
+}
+function ranked(scores){ return INTEL.filter(i=>scores[i.id]!=null).sort((a,b)=>scores[b.id]-scores[a.id]); }
+
+/* ---------- wheel ---------- */
+function wedgePath(cx,cy,r0,r1,a0,a1){
+  const p=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];
+  const [x0,y0]=p(r1,a0),[x1,y1]=p(r1,a1),[x2,y2]=p(r0,a1),[x3,y3]=p(r0,a0);
+  return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r1} ${r1} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}A${r0} ${r0} 0 0 0 ${x3.toFixed(1)} ${y3.toFixed(1)}Z`;
+}
+function renderWheel(){
+  const {real,scores} = profile();
+  const cx=260,cy=260,r0=52,R=180,step=2*Math.PI/9,gap=.03;
+  const rr = v => r0+(R-r0)*v/100;
+  const order = ranked(scores);
+  const top = new Set(order.slice(0,3).map(i=>i.id)), low = new Set(order.slice(-3).map(i=>i.id));
+  let s='';
+  INTEL.forEach((it,k)=>{
+    const a0=-step/2+k*step+gap, a1=a0+step-2*gap;
+    s+=`<path d="${wedgePath(cx,cy,r0,R,a0,a1)}" style="fill:var(--track)"/>`;
+  });
+  [25,50,75,100].forEach(v=>{ s+=`<circle cx="${cx}" cy="${cy}" r="${rr(v)}" fill="none" style="stroke:var(--line)" stroke-dasharray="${v===100?'0':'3 4'}"/>`; });
+  INTEL.forEach((it,k)=>{
+    const v=scores[it.id]; if(v==null) return;
+    const a0=-step/2+k*step+gap, a1=a0+step-2*gap;
+    s+=`<path class="wedge" style="fill:${hc(it.hue)};animation-delay:${k*45}ms" d="${wedgePath(cx,cy,r0,Math.max(rr(v),r0+2),a0,a1)}"/>`;
+  });
+  // ring labels along the top gap
+  [25,50,75,100].forEach(v=>{
+    const a=step/2, r=rr(v);
+    s+=`<text x="${cx+r*Math.sin(a)+4}" y="${cy-r*Math.cos(a)+4}" font-family="var(--mono)" font-size="10" style="fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:3px">${v}</text>`;
+  });
+  INTEL.forEach((it,k)=>{
+    const a=k*step, lr=R+30;
+    const x=cx+lr*Math.sin(a), y=cy-lr*Math.cos(a);
+    const sn=Math.sin(a), anchor= sn>.25?'start': sn<-.25?'end':'middle';
+    const v=scores[it.id];
+    const mark = top.has(it.id)?' ▲': low.has(it.id)?' ▼':'';
+    const markCol = top.has(it.id)?'var(--good)':'var(--warn)';
+    s+=`<text x="${x}" y="${y-4}" text-anchor="${anchor}" font-family="var(--body)" font-weight="700" font-size="15" style="fill:var(--ink)">${it.short}</text>`;
+    s+=`<text x="${x}" y="${y+15}" text-anchor="${anchor}" font-family="var(--mono)" font-weight="700" font-size="15" style="fill:${hc(it.hue)}">${v==null?'–':v}<tspan style="fill:${markCol}" font-size="12">${mark}</tspan></text>`;
+  });
+  const vals = INTEL.map(i=>scores[i.id]).filter(v=>v!=null);
+  const mean = vals.length?Math.round(avg(vals)):'–';
+  s+=`<circle cx="${cx}" cy="${cy}" r="${r0-6}" style="fill:var(--surface)"/>`;
+  s+=`<text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="var(--mono)" font-weight="700" font-size="28" style="fill:var(--ink)">${mean}</text>`;
+  s+=`<text x="${cx}" y="${cy+24}" text-anchor="middle" font-family="var(--body)" font-weight="600" font-size="11" style="fill:var(--muted)">average</text>`;
+  $('#wheel').innerHTML=s;
+  const b=$('#wheelBadge');
+  b.textContent = real ? 'Your profile' : 'Example profile';
+  b.classList.toggle('live',real);
+  const last = S.history.length ? S.history[S.history.length-1].date : '';
+  $('#wheelDate').textContent = real ? (last?'Last tested '+last:'') : 'Take the assessment to see yours';
+}
+
+/* ---------- readout ---------- */
+function renderReadout(){
+  const {real,scores} = profile();
+  const order = ranked(scores);
+  const top=order.slice(0,3), low=order.slice(-3).reverse();
+  const prev = S.history.length>=2 ? S.history[S.history.length-2].scores : null;
+  // gap insight: biggest difference between self-rating and challenge
+  let gapTxt='Your self-rating and challenge scores are shown per row. Big gaps are worth a look.';
+  if(real){
+    let g=null;
+    INTEL.forEach(i=>{ const r=S.results[i.id]; if(r){ const d=r.self-r.chal; if(!g||Math.abs(d)>Math.abs(g.d)) g={i,d}; } });
+    if(g && Math.abs(g.d)>=20) gapTxt = g.d>0 ? `You rate your ${g.i.short.toLowerCase()} higher than the challenges showed (${S.results[g.i.id].self} vs ${S.results[g.i.id].chal}).` : `Your ${g.i.short.toLowerCase()} is stronger than you think: challenges ${S.results[g.i.id].chal}, self-rating ${S.results[g.i.id].self}.`;
+  }
+  $('#calls').innerHTML = order.length ? `
+    <div class="call" style="--c:var(--good)"><div class="k">Strongest</div><div class="v" style="color:${hc(top[0].hue)}">${top[0].name}</div><div class="s">Then ${top.slice(1).map(i=>i.short).join(' and ')}</div></div>
+    <div class="call" style="--c:var(--warn)"><div class="k">Weakest</div><div class="v" style="color:${hc(low[0].hue)}">${low[0].name}</div><div class="s">Then ${low.slice(1).map(i=>i.short).join(' and ')}</div></div>
+    <div class="call" style="--c:var(--accent)"><div class="k">${real?'Gap check':'Example data'}</div><div class="s" style="color:var(--ink);font-size:15px;margin-top:8px">${real?gapTxt:'These scores are a made-up example so you can see how the readout works. Take the assessment to replace them with yours.'}</div></div>` : '';
+  const topSet=new Set(top.map(i=>i.id)), lowSet=new Set(low.map(i=>i.id));
+  const rows = INTEL.slice().sort((a,b)=>(scores[b.id]??-1)-(scores[a.id]??-1)).map((it,idx)=>{
+    const v=scores[it.id], r=S.results[it.id];
+    let delta='';
+    if(real && prev && prev[it.id]!=null && v!=null && prev[it.id]!==v){ const d=v-prev[it.id]; delta=`<span class="delta ${d>0?'up':'down'}">${d>0?'+':''}${d}</span>`; }
+    const tag = v==null ? '<span class="tag" style="color:var(--muted)">Not tested</span>' : topSet.has(it.id)?'<span class="tag top">Strong</span>': lowSet.has(it.id)?'<span class="tag low">Train this</span>':'<span></span>';
+    return `<div class="row" style="--c:${hc(it.hue)}">
+      <span class="pos">${v==null?'–':idx+1}</span>
+      <span class="nm"><span style="display:inline-flex;align-items:center;gap:8px"><span class="dot"></span>${it.name}</span>${tag}</span>
+      <span class="bar"><i style="width:${v??0}%"></i></span>
+      <span class="sc">${v??'–'}${delta}</span>
+      <span class="split">${r?`self ${r.self} · tasks ${r.chal}`:(real?'':'example')}</span>
+      <span class="row-actions"><button class="btn ghost small" data-retest="${it.id}">${r?'Retest':'Test'}</button></span>
+    </div>`;
+  }).join('');
+  $('#rank').innerHTML=rows;
+}
+
+/* ---------- plan ---------- */
+let planSel=null;
+function dayIndex(){ return Math.floor(Date.now()/864e5); }
+function renderPlan(){
+  const {real,scores} = profile();
+  const order = ranked(scores);
+  const low = order.slice(-3).reverse();
+  if(!planSel || !byId[planSel]) planSel = low.length?low[0].id:INTEL[0].id;
+  const di=dayIndex();
+  $('#today').innerHTML = `<div><h3>Today's session</h3><div class="when">${today()} · one from each weak spot${real?'':' (example)'}</div></div>
+    <ol>${low.map((it,k)=>{ const a=ACTS[it.id][(di+k)%ACTS[it.id].length]; return `<li style="--c:${hc(it.hue)}"><b>${a[0]}</b><span>${it.short} · ${a[2]?a[2]+' min':'any time'}</span></li>`; }).join('')}</ol>`;
+  const lowSet=new Set(low.map(i=>i.id));
+  $('#chips').innerHTML = INTEL.map(it=>`<button class="chip" style="--c:${hc(it.hue)}" aria-pressed="${it.id===planSel}" data-plan="${it.id}"><span class="dot" style="--c:${hc(it.hue)}"></span>${it.short}${lowSet.has(it.id)?' <small>focus</small>':''}<small>${scores[it.id]??'–'}</small></button>`).join('');
+  const it=byId[planSel], t=today();
+  $('#plan').style.setProperty('--c',hc(it.hue));
+  $('#plan').innerHTML = `<div class="plan-head"><div><h3>${it.name}</h3><p>${it.blurb}</p></div><button class="btn small" data-drill="${it.id}">Drill this now</button></div>
+    <div class="acts">${ACTS[it.id].map((a,k)=>{ const key=it.id+':'+k; const log=S.done[key]||[]; const on=log.includes(t);
+      return `<div class="act"><div><b>${a[0]}</b><p>${a[1]}</p><div class="mins">${a[2]?a[2]+' min':'Any time'} · done ${log.length}×</div></div><button class="tick" aria-pressed="${on}" data-tick="${key}">${on?'Done today':'Mark done'}</button></div>`; }).join('')}</div>`;
+}
+
+/* ---------- drills grid ---------- */
+function renderDrills(){
+  $('#drillGrid').innerHTML = INTEL.map(it=>`<div class="drill" style="--c:${hc(it.hue)}"><h3>${it.short}</h3><p>${it.drill}</p><div class="drill-foot"><span class="best">${S.best[it.id]!=null?'Best '+S.best[it.id]:'No best yet'}</span><button class="btn small" data-drill="${it.id}">Start</button></div></div>`).join('');
+}
+
+function render(){ renderWheel(); renderReadout(); renderPlan(); renderDrills(); }
+
+/* ---------- generators ---------- */
+const NAMES=['Ava','Ben','Cleo','Dev','Eli','Fern','Gus','Hana','Ivy','Jai','Kit','Luca','Mia','Noor','Omar','Pia'];
+function genOrder(level){
+  const n = level<1?3: level<3?4:5;
+  const names = shuffle(NAMES).slice(0,n);
+  const [cmp,opp,topW,botW] = pick([['taller','shorter','tallest','shortest'],['older','younger','oldest','youngest'],['faster','slower','fastest','slowest']]);
+  const facts=[];
+  for(let i=0;i<n-1;i++){ const flip = level>=2 && Math.random()<.5; facts.push(flip?`${names[i+1]} is ${opp} than ${names[i]}.`:`${names[i]} is ${cmp} than ${names[i+1]}.`); }
+  const qs=[[`Who is the ${topW}?`,0],[`Who is the ${botW}?`,n-1]];
+  if(n>=4){ qs.push([`Who is the second ${topW}?`,1]); qs.push([`Who is the second ${botW}?`,n-2]); }
+  const [q,ai]=pick(qs);
+  const opts=shuffle(names);
+  return {type:'mcq',kicker:'Logic chain',q:shuffle(facts).join(' ')+' '+q,opts,ans:opts.indexOf(names[ai]),why:`Put them in order: ${names.join(' > ')} (${topW} first).`};
+}
+const CONDS=[["it is Saturday","the bakery is closed","it is not Saturday","the bakery is open"],["the light is green","the cars move","the light is not green","the cars do not move"],["Mia trains","Mia wins","Mia does not train","Mia does not win"],["the alarm rings","Sam wakes up","the alarm does not ring","Sam does not wake up"],["the oven is on","the kitchen is warm","the oven is not on","the kitchen is not warm"],["it snows","school is cancelled","it does not snow","school is not cancelled"]];
+function genCond(){
+  const [P,Q,nP,nQ]=pick(CONDS), k=ri(0,3), NONE='Nothing more can be concluded';
+  const given=[P,nQ,Q,nP][k];
+  const sets=[[cap(Q),cap(nQ),cap(nP),NONE],[cap(nP),cap(P),cap(Q),NONE],[cap(P),cap(nP),cap(nQ),NONE],[cap(nQ),cap(Q),cap(P),NONE]];
+  const correct = k<2 ? sets[k][0] : NONE;
+  const whys=["The rule fires: the 'if' part happened, so the 'then' part follows.","If the 'if' part had happened, the 'then' part would be true. It isn't, so the 'if' part didn't happen.","The rule only runs one way. The result could have another cause.","Without the 'if' part, the rule says nothing. The result could still happen another way."];
+  const opts=shuffle(sets[k]);
+  return {type:'mcq',kicker:'If-then rule',q:`If ${P}, then ${Q}. ${cap(given)}. What must be true?`,opts,ans:opts.indexOf(correct),why:whys[k]};
+}
+const SYL=[["All A are B.","All B are C.","all A are C",1],["All A are B.","Some B are C.","some A are C",0],["No A are B.","All C are A.","no C are B",1],["All A are B.","Some C are A.","some C are B",1],["Some A are B.","Some B are C.","some A are C",0],["All A are B.","No B are C.","no A are C",1],["All A are B.","All C are B.","all A are C",0],["No A are B.","No B are C.","no A are C",0],["Some A are not B.","All C are B.","some A are not C",1],["All A are B.","Some A are C.","some C are B",1]];
+function genSyl(){
+  const w=shuffle(['bloops','razzies','lazzies','zorbs','fendles','quibs','marts','tovs','glims','snarks']).slice(0,3);
+  const sub=s=>s.replace(/\bA\b/g,w[0]).replace(/\bB\b/g,w[1]).replace(/\bC\b/g,w[2]);
+  const [p1,p2,c,valid]=pick(SYL);
+  const opts=['Yes, it must be true','No, not necessarily'];
+  return {type:'mcq',kicker:'Syllogism',q:`${sub(p1)} ${sub(p2)} Does it follow that ${sub(c)}?`,opts,ans:valid?0:1,why:valid?'The two statements leave no other possibility.':'It could be true, but the statements allow a version where it isn\'t. Try drawing circles.'};
+}
+function genReason(level){ return pick([genOrder,genCond,genSyl])(level); }
+
+function genSeries(level){
+  const kinds = level<1?['arith','geo','inc']: level<3?['arith','geo','inc','alt','sq']:['inc','alt','sq','fib','muladd','alt'];
+  const k=pick(kinds); let seq=[],ans,why;
+  if(k==='arith'){ const d=ri(2,9)*(Math.random()<.25?-1:1); let a=d<0?ri(60,90):ri(1,20); for(let i=0;i<5;i++) seq.push(a+i*d); ans=a+5*d; why=`Each step ${d>0?'adds':'subtracts'} ${Math.abs(d)}.`; }
+  else if(k==='geo'){ const r=pick([2,3]); let a=ri(1,5); for(let i=0;i<5;i++) seq.push(a*r**i); ans=a*r**5; why=`Each step multiplies by ${r}.`; }
+  else if(k==='inc'){ let a=ri(1,10),d=ri(1,4),st=ri(1,3),x=a; for(let i=0;i<5;i++){ seq.push(x); x+=d+i*st; } ans=x; why=`The gaps grow by ${st} each time.`; }
+  else if(k==='alt'){ let A=ri(1,10),da=ri(2,5),B=ri(20,40),db=ri(1,4); for(let i=0;i<6;i++) seq.push(i%2===0?A+(i/2)*da:B-((i-1)/2)*db); ans=A+3*da; why=`Two sequences take turns: one goes up by ${da}, the other down by ${db}.`; }
+  else if(k==='sq'){ const n=ri(1,5),c=ri(-1,3); for(let i=0;i<5;i++) seq.push((n+i)**2+c); ans=(n+5)**2+c; why=`Square numbers${c?` ${c>0?'plus':'minus'} ${Math.abs(c)}`:''}: ${n}², ${n+1}², …`; }
+  else if(k==='fib'){ let a=ri(1,5),b=ri(2,6); seq=[a,b]; for(let i=0;i<4;i++) seq.push(seq[seq.length-1]+seq[seq.length-2]); ans=seq[seq.length-1]+seq[seq.length-2]; why='Each number is the sum of the two before it.'; }
+  else { const c=ri(1,3); let x=ri(1,4); for(let i=0;i<5;i++){ seq.push(x); x=x*2+c; } ans=x; why=`Double it, then add ${c}.`; }
+  const last=seq[seq.length-1], prev=seq[seq.length-2];
+  const cands=shuffle([ans+1,ans-1,ans+2,ans-2,last+(last-prev),ans+ (ans-last), ans*2-last+1, last+ (last-prev)+1]).filter((v,i,a)=>v!==ans && a.indexOf(v)===i);
+  const opts=shuffle([ans,...cands.slice(0,3)]);
+  return {type:'mcq',kicker:'Number series',series:seq.join(',  ')+',  ?',q:'What comes next?',opts:opts.map(String),ans:opts.indexOf(ans),why};
+}
+
+const EMOJI=['🍎','🚲','🎈','🦊','🌵','⚓','🎲','🧲','🍄','🐢','🎺','🔑','🌙','🦉','🍋','🧭','🐙','🌻','🎯','🧩','🍩','🚀','🐝','🦀','🍉','⛺','🎻','🧸','🌈','🐳','🍒','🐸','🦋','🍕','⏰','🎸','🐧','🍓','🛸','🌶️'];
+
+function challenge(id){
+  let items;
+  switch(id){
+    case 'reasoning': items=[genOrder(1),genCond(),genSyl()]; break;
+    case 'analysis': items=[genSeries(0),genSeries(2),genSeries(3)]; break;
+    case 'perception': items=[{type:'shade',n:4,delta:16,limit:9000},{type:'shade',n:5,delta:10,limit:9000},{type:'shade',n:6,delta:6,limit:9000}]; break;
+    case 'observation': items=[{type:'change',k:6,study:3000},{type:'change',k:9,study:3500},{type:'change',k:12,study:4200}]; break;
+    case 'general': items=[{type:'span',len:5},{type:'span',len:6},{type:'span',len:8}]; break;
+    default: items=shuffle(BANK[id]).slice(0,3).map(scen);
+  }
+  return items.map(x=>Object.assign(x,{intel:id,chal:true}));
+}
+function scen(b){ const [q,opts,ans,why]=b; const order=shuffle(opts.map((o,i)=>i)); return {type:'mcq',kicker:'Scenario',q,opts:order.map(i=>opts[i]),ans:order.indexOf(ans),why}; }
+
+function genDrill(id,level){
+  switch(id){
+    case 'reasoning': return genReason(level);
+    case 'analysis': return genSeries(level);
+    case 'perception': return {type:'shade',n:Math.min(3+Math.floor(level/2),8),delta:Math.max(18-level*1.6,2.5),limit:6000};
+    case 'observation': { const k=Math.min(4+level*2,20); return {type:'change',k,study:2200+k*140}; }
+    case 'general': return {type:'span',len:3+level};
+  }
+  return null;
+}
+
+/* ---------- run engine ---------- */
+const run={id:0,item:0,mode:null};
+function later(fn,ms){ const r=run.id,it=run.item; setTimeout(()=>{ if(r===run.id && it===run.item) fn(); },ms); }
+function openOv(){ $('#ov').hidden=false; document.body.style.overflow='hidden'; }
+function closeOv(){ run.id++; clearInterval(run.tick); $('#ov').hidden=true; document.body.style.overflow=''; render(); }
+
+function startAssessment(ids){
+  run.id++; run.mode='test'; run.ids=ids; run.queue=[]; run.rec={};
+  ids.forEach(id=>{
+    run.rec[id]={likert:[],chal:[]};
+    const L=shuffle(LIKERT[id]).map(([text,rev])=>({type:'likert',intel:id,text,rev:!!rev}));
+    run.queue.push(...L,...challenge(id));
+  });
+  run.idx=0; openOv(); showCurrent();
+}
+function startDrill(id){
+  run.id++; run.mode='drill'; run.intel=id; run.level=0; run.score=0; run.tries=0; run.streak=0;
+  run.scenario=SCENARIO.includes(id);
+  run.pool = run.scenario ? shuffle(BANK[id]).map(scen) : null;
+  run.end = run.scenario ? null : Date.now()+60000;
+  openOv(); clearInterval(run.tick);
+  if(!run.scenario){ run.tick=setInterval(()=>{ if(run.mode!=='drill') return; const left=Math.max(0,Math.ceil((run.end-Date.now())/1000)); updateTop(); if(left<=0){ clearInterval(run.tick); finishDrill(); } },250); }
+  nextDrill();
+}
+function nextDrill(){
+  if(run.scenario){ if(!run.pool.length) return finishDrill(); run.cur=Object.assign(run.pool.shift(),{intel:run.intel}); }
+  else { if(Date.now()>=run.end) return finishDrill(); run.cur=Object.assign(genDrill(run.intel,run.level),{intel:run.intel}); }
+  run.item++; updateTop(); renderItem(run.cur);
+}
+function showCurrent(){
+  if(run.idx>=run.queue.length) return finishTest();
+  run.cur=run.queue[run.idx]; run.item++; updateTop(); renderItem(run.cur);
+}
+function advance(){ if(run.mode==='test'){ run.idx++; showCurrent(); } else nextDrill(); }
+function scoreChal(ok){
+  if(run.mode==='test'){ run.rec[run.cur.intel].chal.push(ok?1:0); }
+  else { run.tries++; if(ok){ run.score++; run.streak++; if(run.streak>=2||run.intel==='general'){ run.level++; run.streak=0; } } else { run.streak=0; run.level=Math.max(0,run.level-1); } updateTop(); }
+}
+
+function updateTop(){
+  const it=byId[run.cur?run.cur.intel:(run.intel||'thinking')];
+  $('#ovLabel').innerHTML=`<span class="dot" style="--c:${hc(it.hue)}"></span><span>${it.short}</span>`;
+  if(run.mode==='test'){
+    const counts={}; run.queue.forEach((q,i)=>{ counts[q.intel]=counts[q.intel]||{t:0,d:0}; counts[q.intel].t++; if(i<run.idx) counts[q.intel].d++; });
+    $('#prog').innerHTML=run.ids.map(id=>`<div class="seg" style="--c:${hc(byId[id].hue)}"><i style="width:${100*counts[id].d/counts[id].t}%"></i></div>`).join('');
+    $('#ovStat').textContent=`${run.idx+1}/${run.queue.length}`;
+  } else {
+    $('#prog').innerHTML='';
+    const t = run.scenario ? `${run.score}/${BANK[run.intel].length}` : `${run.score} pts · ${Math.max(0,Math.ceil((run.end-Date.now())/1000))}s`;
+    $('#ovStat').textContent=t;
+  }
+}
+
+function renderItem(it){
+  const st=$('#stage'); st.style.setProperty('--c',hc(byId[it.intel].hue));
+  if(it.type==='likert'){
+    const labels=['Strongly disagree','Disagree','Neutral','Agree','Strongly agree'];
+    st.innerHTML=`<div class="kicker">How true is this of you?</div><div class="stmt">${it.text}</div>
+      <div class="likert">${labels.map((l,i)=>`<button class="lk" data-key="${i+1}" data-lk="${i+1}"><span class="num">${i+1}</span>${l}</button>`).join('')}</div>`;
+    st.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{ const v=+b.dataset.lk; run.rec[it.intel].likert.push(it.rev?(5-v)/4:(v-1)/4); advance(); });
+    return;
+  }
+  if(it.type==='mcq'){
+    st.innerHTML=`<div class="kicker">${it.kicker}</div>${it.series?`<div class="series">${it.series}</div>`:''}<div class="q">${it.q}</div>
+      <div class="opts">${it.opts.map((o,i)=>`<button class="opt" data-key="${i+1}" data-o="${i}"><span class="num">${i+1}</span><span>${o}</span></button>`).join('')}</div><div id="fb"></div>`;
+    const btns=[...st.querySelectorAll('[data-o]')];
+    btns.forEach(b=>b.onclick=()=>{
+      const pickI=+b.dataset.o, ok=pickI===it.ans;
+      btns.forEach(x=>{ x.disabled=true; x.removeAttribute('data-key'); });
+      btns[it.ans].classList.add('right'); if(!ok) b.classList.add('wrong');
+      scoreChal(ok);
+      if(ok){ if(it.why && it.kicker==='Scenario'){ $('#fb').innerHTML=`<div class="why">${it.why}</div>`; later(advance,1500); } else later(advance,550); }
+      else { $('#fb').innerHTML=`<div class="why bad">${it.why||''}</div><div class="next-row"><button class="btn" id="nextBtn">Next</button></div>`; $('#nextBtn').onclick=advance; $('#nextBtn').focus(); }
+    });
+    return;
+  }
+  if(it.type==='shade'){
+    const h=ri(0,359),s=ri(45,75),l=ri(42,58),n=it.n,odd=ri(0,n*n-1),sign=l>50?-1:1;
+    const base=`hsl(${h} ${s}% ${l}%)`, diff=`hsl(${h} ${s}% ${l+sign*it.delta}%)`;
+    st.innerHTML=`<div class="kicker">Spot the odd shade</div><div class="q">Tap the one tile that's a slightly different colour.</div>
+      <div class="timebar"><i id="tb"></i></div>
+      <div class="grid" style="grid-template-columns:repeat(${n},1fr)">${Array.from({length:n*n},(_,i)=>`<button aria-label="Tile ${i+1}" data-t="${i}" style="background:${i===odd?diff:base}"></button>`).join('')}</div>`;
+    const tb=$('#tb'); tb.style.transition=`width ${it.limit}ms linear`; requestAnimationFrame(()=>requestAnimationFrame(()=>tb.style.width='0%'));
+    let done=false;
+    const finish=(ok)=>{ if(done) return; done=true; st.querySelectorAll('[data-t]').forEach(b=>b.disabled=true); st.querySelector(`[data-t="${odd}"]`).classList.add('hit'); scoreChal(ok); later(advance, ok?350:1100); };
+    st.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>finish(+b.dataset.t===odd));
+    later(()=>finish(false),it.limit);
+    return;
+  }
+  if(it.type==='change'){
+    const k=it.k, cols=k<=9?3:k<=16?4:5;
+    const set=shuffle(EMOJI); const shown=set.slice(0,k), spare=set[k];
+    const target=ri(0,k-1);
+    st.innerHTML=`<div class="kicker">What changed?</div><div class="q">Memorise the grid. One item will be swapped.</div>
+      <div class="timebar"><i id="tb"></i></div>
+      <div class="egrid" style="grid-template-columns:repeat(${cols},1fr)">${shown.map(e=>`<div>${e}</div>`).join('')}</div>`;
+    const tb=$('#tb'); tb.style.transition=`width ${it.study}ms linear`; requestAnimationFrame(()=>requestAnimationFrame(()=>tb.style.width='0%'));
+    later(()=>{
+      st.querySelector('.egrid').innerHTML=shown.map(()=>`<div></div>`).join('');
+      st.querySelector('.q').textContent='…';
+      later(()=>{
+        const after=shown.slice(); after[target]=spare;
+        st.querySelector('.q').textContent='Tap the item that changed.';
+        st.querySelector('.timebar').style.visibility='hidden';
+        st.querySelector('.egrid').innerHTML=after.map((e,i)=>`<button data-c="${i}" aria-label="Item ${i+1}">${e}</button>`).join('');
+        let done=false;
+        st.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ if(done) return; done=true; const ok=+b.dataset.c===target;
+          st.querySelector(`[data-c="${target}"]`).classList.add('hit'); if(!ok) b.classList.add('miss');
+          st.querySelectorAll('[data-c]').forEach(x=>x.disabled=true); scoreChal(ok); later(advance, ok?450:1300); });
+      },500);
+    },it.study);
+    return;
+  }
+  if(it.type==='span'){
+    const digits=[]; while(digits.length<it.len){ const d=ri(0,9); if(d!==digits[digits.length-1]) digits.push(d); }
+    st.innerHTML=`<div class="kicker">Digit span · ${it.len} digits</div><div class="q">Watch the digits, then type them in order.</div><div class="digits" id="dg" aria-live="off"></div>`;
+    let i=0;
+    const showNext=()=>{
+      if(i>=digits.length){
+        st.innerHTML=`<div class="kicker">Digit span · ${it.len} digits</div><div class="q">Type the digits in order, then press Enter.</div>
+          <form id="spf"><input id="spi" class="span-in" inputmode="numeric" autocomplete="off" maxlength="${it.len+2}" aria-label="Digits"><div class="next-row" style="margin-top:12px"><button class="btn" type="submit">Check</button></div></form><div id="fb"></div>`;
+        const inp=$('#spi'); inp.focus();
+        $('#spf').onsubmit=(e)=>{ e.preventDefault(); if(inp.disabled) return; const v=inp.value.replace(/\D/g,''); const ok=v===digits.join(''); inp.disabled=true;
+          $('#fb').innerHTML=`<div class="why ${ok?'':'bad'}">${ok?'Correct.':'It was '+digits.join(' ')}</div>`; scoreChal(ok); later(advance, ok?550:1400); };
+        return;
+      }
+      $('#dg').textContent=digits[i]; i++;
+      later(()=>{ $('#dg').textContent=''; later(showNext,220); },720);
+    };
+    later(showNext,500);
+  }
+}
+
+function finishTest(){
+  const d=today();
+  run.ids.forEach(id=>{ const r=run.rec[id]; const self=avg(r.likert)*100, chal=avg(r.chal)*100; S.results[id]={score:Math.round(.5*self+.5*chal),self:Math.round(self),chal:Math.round(chal),date:d}; });
+  S.history.push({date:d,scores:Object.fromEntries(INTEL.map(i=>[i.id,S.results[i.id]?S.results[i.id].score:null]))});
+  S.history=S.history.slice(-30); save();
+  run.item++;
+  const {scores}=profile(); const order=ranked(scores);
+  const st=$('#stage'); st.style.setProperty('--c','var(--accent)');
+  $('#prog').innerHTML=''; $('#ovStat').textContent='Done';
+  const just=run.ids.map(id=>byId[id]);
+  st.innerHTML=`<div class="done-card card">
+    <div class="kicker">Assessment complete</div>
+    <h2>${run.ids.length===9?`You're strongest at ${order[0].short.toLowerCase()}.`:`${just[0].name}: ${S.results[just[0].id].score}`}</h2>
+    ${run.ids.length===9?`<div class="done-list">
+      <div class="call" style="--c:var(--good)"><div class="k">Top three</div>${order.slice(0,3).map(i=>`<div class="s" style="color:var(--ink)"><b>${i.short}</b> <span class="num">${scores[i.id]}</span></div>`).join('')}</div>
+      <div class="call" style="--c:var(--warn)"><div class="k">Bottom three</div>${order.slice(-3).reverse().map(i=>`<div class="s" style="color:var(--ink)"><b>${i.short}</b> <span class="num">${scores[i.id]}</span></div>`).join('')}</div>
+    </div>`:`<p class="hint">Self-rating ${S.results[just[0].id].self} · challenges ${S.results[just[0].id].chal}</p>`}
+    <div class="cta-row"><button class="btn" id="seeBtn">See my profile and plan</button></div>
+  </div>`;
+  $('#seeBtn').onclick=()=>{ planSel=null; closeOv(); window.scrollTo({top:0,behavior:'smooth'}); };
+  $('#seeBtn').focus();
+}
+function finishDrill(){
+  clearInterval(run.tick); run.item++;
+  const id=run.intel, prevBest=S.best[id];
+  const isBest = prevBest==null || run.score>prevBest;
+  if(isBest){ S.best[id]=run.score; save(); }
+  const it=byId[id];
+  const st=$('#stage'); st.style.setProperty('--c',hc(it.hue));
+  $('#ovStat').textContent='Round over';
+  st.innerHTML=`<div class="done-card card"><div class="kicker">${it.short} drill</div>
+    <h2>${run.scenario?`${run.score} of ${BANK[id].length} right`:`${run.score} in 60 seconds`}</h2>
+    <p class="hint">${isBest?(prevBest==null?'First score logged.':'New best. Previous was '+prevBest+'.'):'Best is '+prevBest+'.'}${!run.scenario?` You reached level ${run.level+1}.`:''}</p>
+    <div class="cta-row"><button class="btn" id="againBtn">Go again</button><button class="btn ghost" id="backBtn">Back to panel</button></div></div>`;
+  $('#againBtn').onclick=()=>startDrill(id); $('#backBtn').onclick=closeOv; $('#againBtn').focus();
+}
+
+/* ---------- events ---------- */
+$('#startTop').onclick=()=>startAssessment(INTEL.map(i=>i.id));
+$('#startHero').onclick=()=>startAssessment(INTEL.map(i=>i.id));
+$('#ovClose').onclick=closeOv;
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-retest],[data-drill],[data-plan],[data-tick]'); if(!t) return;
+  if(t.dataset.retest) startAssessment([t.dataset.retest]);
+  else if(t.dataset.drill) startDrill(t.dataset.drill);
+  else if(t.dataset.plan){ planSel=t.dataset.plan; renderPlan(); }
+  else if(t.dataset.tick){ const k=t.dataset.tick, d=today(); const log=S.done[k]||[]; const i=log.indexOf(d); if(i>=0) log.splice(i,1); else log.push(d); S.done[k]=log; save(); renderPlan(); }
+});
+document.addEventListener('keydown',e=>{
+  if($('#ov').hidden) return;
+  if(e.key==='Escape'){ closeOv(); return; }
+  if(document.activeElement && document.activeElement.id==='spi') return;
+  if(/^[1-9]$/.test(e.key)){ const b=$('#stage').querySelector(`[data-key="${e.key}"]`); if(b){ e.preventDefault(); b.click(); } }
+  else if(e.key==='Enter'){ const n=$('#nextBtn'); if(n){ e.preventDefault(); n.click(); } }
+});
+
+render();
+})();
+</script>
+</body>
+</html>
