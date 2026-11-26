@@ -1,6 +1,6 @@
 # Claude artifacts
 
-Source of all 20 of my claude.ai artifacts, one folder each, downloaded 2026-11-26.
+Source of 19 of my claude.ai artifacts, one folder each, downloaded 2026-11-26.
 
 | Artifact | Folder | Link |
 |---|---|---|
@@ -21,10 +21,8 @@ Source of all 20 of my claude.ai artifacts, one folder each, downloaded 2026-11-
 | Physiology Lab | [`physiology-lab/index.html`](physiology-lab/index.html) | https://claude.ai/artifact/KxDvyUHY4CQAWen3R2D36e |
 | Project Ideas & Artifact Lab | [`project-ideas-and-artifact-lab/index.html`](project-ideas-and-artifact-lab/index.html) | https://claude.ai/artifact/SvRuxg9fTdz5SyVNbMVriA |
 | Image Timing Tapper | [`image-timing-tapper/index.html`](image-timing-tapper/index.html) | https://claude.ai/artifact/S8KRHyTi3zLvgLWwnYrR4g |
-| Video Script: Prophecy and Words of Knowledge for Missionary Teams | [`video-script-prophecy-and-words-of-knowledge/video-script.md`](video-script-prophecy-and-words-of-knowledge/video-script.md) | https://claude.ai/artifact/JRUcGD3WpE51SqsyFcNsVb |
 | Anatomy Practical Trainer | [`anatomy-practical-trainer/index.html`](anatomy-practical-trainer/index.html) | https://claude.ai/artifact/5SFKMF9XGuZmu35pqAZ4Sa |
 | Imposter | [`imposter/index.html`](imposter/index.html) | https://claude.ai/artifact/Nv3mK6wDSpVU1eJreqVMRd |
 
 Notes:
-- *Video Script: Prophecy…* is a Claude Doc, exported as Markdown.
 - *Project Ideas & Artifact Lab* is a Whiteboard; only its `index.html` is saved here (the board's shared runtime files and its database contents are not).
